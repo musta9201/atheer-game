@@ -463,8 +463,10 @@ $('shopDouble').onclick = function(){
 /* challenge */
 function challenge(){
   var text = '🎮 تحدّيتك في مسابقة ATHEER! خمّن الفيلم والمسلسل من الإيموجي، واربح حساب Netflix شهر 🎁 ادخل من رابطي واربح 10 نقاط هدية، وأنا نربح 10 ثاني!';
+  var uid = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user.id : '';
+  var link = 'https://t.me/wash_netfarrej_bot' + (uid ? '?start=ref_' + uid : '');
   if (tg && tg.openTelegramLink) {
-    tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent('https://t.me/') + '&text=' + encodeURIComponent(text));
+    tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(text));
   } else if (navigator.share) {
     navigator.share({ title: 'مسابقة ATHEER', text: text }).catch(function(){});
   } else if (navigator.clipboard) {

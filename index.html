@@ -157,6 +157,12 @@ h2.title{font-size:25px;font-weight:900;text-align:center;margin:6px 0}
   transform:translate(-50%,80px);background:#14532d;color:#dcfce7;
   border-radius:14px;padding:12px 20px;font-weight:800;z-index:60;transition:transform .3s;max-width:92vw;text-align:center}
 .toast.show{transform:translate(-50%,0)}
+
+.storeitem{text-decoration:none}
+.storeitem .order{background:linear-gradient(145deg,var(--blue),var(--blue2));color:#fff;
+  border-radius:999px;padding:7px 15px;font-weight:900;white-space:nowrap;font-size:14px}
+.storeitem .price2{color:var(--gold2);font-weight:900;white-space:nowrap;font-size:15px}
+#scr-store .sub{margin-bottom:18px}
 </style>
 </head>
 <body>
@@ -204,6 +210,7 @@ h2.title{font-size:25px;font-weight:900;text-align:center;margin:6px 0}
       <button class="btn btn-ghost" id="btnBoard">🏆 الترتيب</button>
       <button class="btn btn-ghost" id="btnChallenge">📤 تحدّى صاحبك</button>
     </div>
+    <div style="margin:10px 20px 0"><button class="btn btn-ghost" id="btnStore">🛍️ متجر ATHEER — الاشتراكات</button></div>
 
     <div class="rules">
       <h3>كيفاش تخدم المسابقة؟</h3>
@@ -259,7 +266,8 @@ h2.title{font-size:25px;font-weight:900;text-align:center;margin:6px 0}
       </button>
     </div>
 
-    <button class="btn btn-gold" id="btnChallenge2" style="margin-top:16px">📤 تحدّى صاحبك واربح 10 نقاط</button>
+    <button class="btn btn-ghost" id="btnStore2" style="margin-top:16px">🛍️ متجر ATHEER — شوف الاشتراكات</button>
+    <button class="btn btn-gold" id="btnChallenge2" style="margin-top:10px">📤 تحدّى صاحبك واربح 10 نقاط</button>
     <div class="duo">
       <button class="btn btn-ghost" id="btnBoard2">🏆 الترتيب</button>
       <button class="btn btn-ghost" id="btnHome">🏠 الرئيسية</button>
@@ -276,6 +284,60 @@ h2.title{font-size:25px;font-weight:900;text-align:center;margin:6px 0}
     <button class="btn btn-play" id="btnPlay2">🎮 العب درك</button>
     <button class="btn btn-ghost" id="btnHome2" style="margin-top:10px">🏠 الرئيسية</button>
     <p class="note">الترتيب الكامل تاع قاع اللاعبين يبان في بوت تيليغرام بزر «🏆 الترتيب».</p>
+  </section>
+
+
+  <!-- STORE -->
+  <section class="screen" id="scr-store">
+    <div class="big">🛍️</div>
+    <h2 class="title">متجر ATHEER</h2>
+    <p class="sub">اشتراكاتك الرقمية في بلاصة وحدة — اضغط «اطلب» ويفتحلك بوت المتجر تكمل طلبك تمّا.</p>
+    <div class="shop">
+      <a class="shopitem storeitem" href="https://t.me/atheer_dz_bot" data-shop>
+        <div class="ic">🍿</div>
+        <div class="tx"><b>Netflix</b><span>أفلام ومسلسلات بجودة عالية</span></div>
+        <div class="price2">800 دج / شهر</div>
+        <div class="order">اطلب</div>
+      </a>
+      <a class="shopitem storeitem" href="https://t.me/atheer_dz_bot" data-shop>
+        <div class="ic">📺</div>
+        <div class="tx"><b>Shahid VIP</b><span>مسلسلات وأفلام عربية أصلية</span></div>
+        <div class="price2">1.000 دج / شهر</div>
+        <div class="order">اطلب</div>
+      </a>
+      <a class="shopitem storeitem" href="https://t.me/atheer_dz_bot" data-shop>
+        <div class="ic">🎧</div>
+        <div class="tx"><b>Spotify Premium</b><span>موسيقى بلا إعلانات وبجودة عالية</span></div>
+        <div class="price2">500 دج / شهر</div>
+        <div class="order">اطلب</div>
+      </a>
+      <a class="shopitem storeitem" href="https://t.me/atheer_dz_bot" data-shop>
+        <div class="ic">🎨</div>
+        <div class="tx"><b>Canva Pro</b><span>أدوات التصميم الاحترافية كاملة</span></div>
+        <div class="price2">900 دج / شهر</div>
+        <div class="order">اطلب</div>
+      </a>
+      <a class="shopitem storeitem" href="https://t.me/atheer_dz_bot" data-shop>
+        <div class="ic">✂️</div>
+        <div class="tx"><b>CapCut Pro</b><span>مونتاج احترافي وقوالب بريميوم</span></div>
+        <div class="price2">800 دج / شهر</div>
+        <div class="order">اطلب</div>
+      </a>
+      <a class="shopitem storeitem" href="https://t.me/atheer_dz_bot" data-shop>
+        <div class="ic">🤖</div>
+        <div class="tx"><b>ChatGPT Plus (خاص)</b><span>حساب خاص بيك وحدك</span></div>
+        <div class="price2">4.500 دج / شهر</div>
+        <div class="order">اطلب</div>
+      </a>
+      <a class="shopitem storeitem" href="https://t.me/atheer_dz_bot" data-shop>
+        <div class="ic">🤖</div>
+        <div class="tx"><b>ChatGPT Plus (مشترك)</b><span>حساب مشترك — حدود الاستعمال متقاسمة</span></div>
+        <div class="price2">3.000 دج / شهر</div>
+        <div class="order">اطلب</div>
+      </a>
+    </div>
+    <button class="btn btn-ghost" id="btnHome3" style="margin-top:16px">🏠 الرئيسية</button>
+    <p class="note">الأسعار بالدينار الجزائري، والتفاصيل وطريقة الدفع تلقاهم في بوت المتجر.</p>
   </section>
 
 </div>
@@ -637,6 +699,20 @@ function renderBoard(){
   }
   show('scr-board');
 }
+
+
+/* ATHEER store shelf */
+function openShopBot(e){
+  if (e) e.preventDefault();
+  var link = 'https://t.me/atheer_dz_bot';
+  if (tg && tg.openTelegramLink) tg.openTelegramLink(link);
+  else window.open(link, '_blank');
+}
+var shopLinks = document.querySelectorAll('[data-shop]');
+for (var si=0; si<shopLinks.length; si++) shopLinks[si].onclick = openShopBot;
+$('btnStore').onclick = function(){ show('scr-store'); };
+$('btnStore2').onclick = function(){ show('scr-store'); };
+$('btnHome3').onclick = function(){ show('scr-home'); };
 
 /* nav */
 $('btnPlay').onclick = function(){ startRound(false); };

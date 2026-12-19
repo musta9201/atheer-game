@@ -11,3 +11,6 @@ database_id = "4d54cce1-c47b-434d-9ec2-4feee07689ce"
 # الأسرار ما تتحطش هنا أبدا. تتحط بـ:
 #   npx wrangler secret put BOT_TOKEN
 #   npx wrangler secret put SYNC_SECRET
+
+[vars]
+ADMIN_ID = "8982256581"

@@ -163,6 +163,30 @@ h2.title{font-size:25px;font-weight:900;text-align:center;margin:6px 0}
   border-radius:999px;padding:7px 15px;font-weight:900;white-space:nowrap;font-size:14px}
 .storeitem .price2{color:var(--gold2);font-weight:900;white-space:nowrap;font-size:15px}
 #scr-store .sub{margin-bottom:18px}
+/* store checkout */
+.cats{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.catbtn{flex:none;border:0;border-radius:999px;padding:9px 15px;font-family:inherit;font-weight:900;
+  background:var(--tint);color:var(--text);cursor:pointer;font-size:14px}
+.catbtn.on{background:linear-gradient(145deg,var(--gold),var(--gold2));color:#231a00}
+.plans{display:grid;gap:9px;margin:14px 0}
+.planbtn{display:flex;justify-content:space-between;align-items:center;width:100%;border:2px solid transparent;
+  background:var(--tint);color:var(--text);border-radius:16px;padding:14px 16px;font-family:inherit;
+  font-size:16px;font-weight:800;cursor:pointer}
+.planbtn.on{border-color:var(--gold);background:var(--tint-gold)}
+.planbtn b{color:var(--gold2)}
+.paygrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.paybtn{border:2px solid transparent;background:var(--tint);color:var(--text);border-radius:16px;
+  padding:16px 10px;font-family:inherit;font-size:16px;font-weight:900;cursor:pointer}
+.paybtn.on{border-color:var(--gold);background:var(--tint-gold)}
+.paybox{background:var(--tint);border-radius:16px;padding:16px;line-height:1.9;font-weight:700}
+.paybox .num{font-size:21px;font-weight:900;color:var(--gold2);direction:ltr;unicode-bidi:embed;letter-spacing:.5px}
+.field{width:100%;box-sizing:border-box;background:var(--tint);border:0;border-radius:14px;color:var(--text);
+  font-family:inherit;font-size:15.5px;font-weight:700;padding:13px 15px;margin-top:10px}
+select.field option{color:#111}
+.receiptprev{width:100%;border-radius:16px;margin-top:12px;display:none}
+.btn:disabled{opacity:.45}
+
 </style>
 </head>
 <body>
@@ -287,57 +311,53 @@ h2.title{font-size:25px;font-weight:900;text-align:center;margin:6px 0}
   </section>
 
 
-  <!-- STORE -->
+  <!-- STORE: المتجر داخل التطبيق، طلب كامل بلا وسيط -->
   <section class="screen" id="scr-store">
     <div class="big">🛍️</div>
     <h2 class="title">متجر ATHEER</h2>
-    <p class="sub">اشتراكاتك الرقمية في بلاصة وحدة — اضغط «اطلب» ويفتحلك بوت المتجر تكمل طلبك تمّا.</p>
-    <div class="shop">
-      <a class="shopitem storeitem" href="https://t.me/atheer_dz_bot" data-shop>
-        <div class="ic">🍿</div>
-        <div class="tx"><b>Netflix</b><span>أفلام ومسلسلات بجودة عالية</span></div>
-        <div class="price2">800 دج / شهر</div>
-        <div class="order">اطلب</div>
-      </a>
-      <a class="shopitem storeitem" href="https://t.me/atheer_dz_bot" data-shop>
-        <div class="ic">📺</div>
-        <div class="tx"><b>Shahid VIP</b><span>مسلسلات وأفلام عربية أصلية</span></div>
-        <div class="price2">1.000 دج / شهر</div>
-        <div class="order">اطلب</div>
-      </a>
-      <a class="shopitem storeitem" href="https://t.me/atheer_dz_bot" data-shop>
-        <div class="ic">🎧</div>
-        <div class="tx"><b>Spotify Premium</b><span>موسيقى بلا إعلانات وبجودة عالية</span></div>
-        <div class="price2">500 دج / شهر</div>
-        <div class="order">اطلب</div>
-      </a>
-      <a class="shopitem storeitem" href="https://t.me/atheer_dz_bot" data-shop>
-        <div class="ic">🎨</div>
-        <div class="tx"><b>Canva Pro</b><span>أدوات التصميم الاحترافية كاملة</span></div>
-        <div class="price2">900 دج / شهر</div>
-        <div class="order">اطلب</div>
-      </a>
-      <a class="shopitem storeitem" href="https://t.me/atheer_dz_bot" data-shop>
-        <div class="ic">✂️</div>
-        <div class="tx"><b>CapCut Pro</b><span>مونتاج احترافي وقوالب بريميوم</span></div>
-        <div class="price2">800 دج / شهر</div>
-        <div class="order">اطلب</div>
-      </a>
-      <a class="shopitem storeitem" href="https://t.me/atheer_dz_bot" data-shop>
-        <div class="ic">🤖</div>
-        <div class="tx"><b>ChatGPT Plus (خاص)</b><span>حساب خاص بيك وحدك</span></div>
-        <div class="price2">4.500 دج / شهر</div>
-        <div class="order">اطلب</div>
-      </a>
-      <a class="shopitem storeitem" href="https://t.me/atheer_dz_bot" data-shop>
-        <div class="ic">🤖</div>
-        <div class="tx"><b>ChatGPT Plus (مشترك)</b><span>حساب مشترك — حدود الاستعمال متقاسمة</span></div>
-        <div class="price2">3.000 دج / شهر</div>
-        <div class="order">اطلب</div>
-      </a>
-    </div>
+    <p class="sub">اختر اشتراكك واطلب وخلّص هنا في التطبيق مباشرة.</p>
+    <div class="cats" id="storeCats"></div>
+    <div class="shop" id="storeList"></div>
     <button class="btn btn-ghost" id="btnHome3" style="margin-top:16px">🏠 الرئيسية</button>
-    <p class="note">الأسعار بالدينار الجزائري، والتفاصيل وطريقة الدفع تلقاهم في بوت المتجر.</p>
+    <p class="note">الأسعار بالدينار الجزائري. الدفع Flexy ولا BaridiMob، والتفعيل بعد تأكيد وصل الدفع.</p>
+  </section>
+
+  <!-- CHECKOUT -->
+  <section class="screen" id="scr-checkout">
+    <h2 class="title" id="coTitle">إتمام الطلب</h2>
+    <p class="sub" id="coDesc"></p>
+    <div class="plans" id="coPlans"></div>
+    <div id="coCountryWrap" style="display:none">
+      <p class="sub" style="text-align:right">حسابك أمريكي ولا جزائري؟</p>
+      <select class="field" id="coCountry">
+        <option value="">اختر بلد الحساب…</option>
+        <option value="us">أمريكي 🇺🇸</option>
+        <option value="dz">جزائري 🇩🇿</option>
+        <option value="other">بلد آخر</option>
+      </select>
+      <p class="note" id="coCountryWarn" style="display:none">⚠️ ما كانش بطاقة جزائرية، والكود الأمريكي ما يخدمش على حساب جزائري. بدّل حسابك لأمريكي ولا كلمنا في الدعم قبل ما تخلص.</p>
+    </div>
+    <input class="field" id="coNote" maxlength="300" placeholder="ملاحظة (اختياري): ID اللاعب / اسم المستخدم…">
+    <p class="sub" style="text-align:right;margin-top:16px">💳 تخلّص Flexy ولا BaridiMob؟</p>
+    <div class="paygrid">
+      <button class="paybtn" id="payFlexy">📱 Flexy</button>
+      <button class="paybtn" id="payBaridi">🏦 BaridiMob</button>
+    </div>
+    <div class="paybox" id="payBox">اختر طريقة الدفع باش يبانولك التفاصيل والمبلغ.</div>
+    <label class="btn btn-ghost" style="margin-top:14px;cursor:pointer">📸 ارفع صورة وصل الدفع
+      <input type="file" id="coReceipt" accept="image/*" style="display:none">
+    </label>
+    <img class="receiptprev" id="coReceiptPrev" alt="وصل الدفع">
+    <button class="btn btn-gold" id="btnSubmitOrder" style="margin-top:14px" disabled>أكّد الطلب</button>
+    <button class="btn btn-ghost" id="btnBackStore" style="margin-top:10px">↩️ رجوع للمتجر</button>
+  </section>
+
+  <!-- ORDER DONE -->
+  <section class="screen" id="scr-order-done">
+    <div class="big">✅</div>
+    <h2 class="title">وصلنا طلبك</h2>
+    <p class="sub" id="orderDoneText"></p>
+    <button class="btn btn-play" id="btnDoneHome" style="margin-top:18px">🏠 الرئيسية</button>
   </section>
 
 </div>
@@ -701,18 +721,134 @@ function renderBoard(){
 }
 
 
-/* ATHEER store shelf */
-function openShopBot(e){
-  if (e) e.preventDefault();
-  var link = 'https://t.me/atheer_dz_bot';
-  if (tg && tg.openTelegramLink) tg.openTelegramLink(link);
-  else window.open(link, '_blank');
+
+/* ================= متجر ATHEER: طلب كامل داخل التطبيق ================= */
+/* ⚠️⚠️ إعدادات الدفع — البلاصة الوحيدة اللي تتبدل فيها أرقام الدفع ⚠️⚠️
+   Dark يبعث: رقم Flexy + RIP تاع BaridiMob + الاسم اللي يبان للزبون.
+   ما تنشرش الدفع حي حتى يتعمرو الكل ويتأكدو. */
+var PAYMENT_CONFIG = {
+  flexyNumber: "0656312380",
+  baridimobRip: "00799999001899853652",
+  displayName: "ATHEER"
+};
+var STORE_CATEGORIES = [["movies","🎬 أفلام ومسلسلات"],["music","🎵 موسيقى"],
+  ["ai","🤖 ذكاء اصطناعي وتصميم"],["games","🎮 ألعاب"],["other","✨ خدمات أخرى"]];
+var STORE_PRODUCTS = [{"category": "movies", "description": "أفلام ومسلسلات بجودة عالية. حساب جاهز نبعثولك بالإيميل وكلمة المرور.", "emoji": "🟥", "id": "netflix", "name": "Netflix", "plans": [{"label": "شهر", "price_dzd": 800}, {"label": "3 شهور", "price_dzd": 1800}]}, {"category": "movies", "description": "أفلام ومسلسلات Amazon الأصلية. حساب جاهز نبعثولك بالإيميل وكلمة المرور.", "emoji": "🟦", "id": "prime-video", "name": "Prime Video", "plans": [{"label": "12 شهر", "price_dzd": 2500}]}, {"category": "movies", "description": "مسلسلات وأفلام Apple الأصلية. حساب جاهز نبعثولك بالإيميل وكلمة المرور.", "emoji": "⬛", "id": "apple-tv", "name": "Apple TV+", "plans": [{"label": "شهر", "price_dzd": 1200}, {"label": "3 شهور", "price_dzd": 2000}]}, {"category": "movies", "description": "Disney وMarvel وStar Wars. حساب جاهز نبعثولك بالإيميل وكلمة المرور.", "emoji": "🟦", "id": "disney-plus", "name": "Disney+", "plans": [{"label": "شهر", "price_dzd": 800}, {"label": "شهرين", "price_dzd": 1100}, {"label": "3 شهور", "price_dzd": 1500}, {"label": "6 شهور", "price_dzd": 2000}]}, {"category": "movies", "description": "يوتيوب بلا إعلانات مع التشغيل في الخلفية والتحميل. حساب جاهز نبعثولك بالإيميل وكلمة المرور.", "emoji": "🟥", "id": "youtube-premium", "name": "YouTube Premium", "plans": [{"label": "شهر", "price_dzd": 1400}, {"label": "3 شهور", "price_dzd": 3500}]}, {"category": "movies", "description": "مسلسلات وأفلام عربية أصلية من شاهد. بروفايل خاص بك.", "emoji": "🟪", "id": "shahid-vip", "name": "Shahid VIP", "plans": [{"label": "شهر", "price_dzd": 1000}, {"label": "3 شهور", "price_dzd": 2200}]}, {"category": "music", "description": "موسيقى بلا إعلانات وبجودة عالية. حساب جاهز نبعثولك بالإيميل وكلمة المرور.", "emoji": "🟩", "id": "spotify", "name": "Spotify Premium", "plans": [{"label": "شهر", "price_dzd": 500}, {"label": "شهرين", "price_dzd": 800}, {"label": "3 شهور", "price_dzd": 1100}, {"label": "6 شهور", "price_dzd": 1500}, {"label": "12 شهر", "price_dzd": 2500}]}, {"category": "music", "description": "موسيقى بلا إعلانات وبجودة عالية. حساب جاهز نبعثولك بالإيميل وكلمة المرور.", "emoji": "🟥", "id": "apple-music", "name": "Apple Music", "plans": [{"label": "شهر", "price_dzd": 1200}, {"label": "3 شهور", "price_dzd": 3000}]}, {"category": "movies", "description": "باقة Apple الكاملة في حساب واحد: Apple Music + Apple TV+ + iCloud+ بسعة 2TB + Arcade + Fitness+. حساب جاهز نبعثولك بالإيميل وكلمة المرور.", "emoji": "🍏", "id": "apple-one-premier", "name": "Apple One Premier", "plans": [{"label": "شهر", "price_dzd": 3500}, {"label": "3 شهور", "price_dzd": 7500}]}, {"category": "other", "description": "تخزين iCloud+ لصورك وملفاتك على الآيفون. التفعيل بالكود على حساب Apple تاعك. قبل الطلب، قولنا بلد حسابك: أمريكا، فرنسا ولا تركيا.", "emoji": "🟦", "id": "icloud-plus", "name": "iCloud+", "plans": [{"label": "200GB شهر", "price_dzd": 1400}, {"label": "2TB شهر", "price_dzd": 3500}]}, {"category": "ai", "description": "أحدث نماذج ChatGPT وأدواته المتقدمة. حساب جاهز نبعثولك بالإيميل وكلمة المرور.", "emoji": "⬛", "id": "chatgpt-plus", "name": "ChatGPT Plus (خاص)", "plans": [{"label": "شهر", "price_dzd": 4500}]}, {"id": "chatgpt-plus-shared", "category": "ai", "name": "ChatGPT Plus (مشترك)", "emoji": "⬛", "description": "حساب مشترك مع ناس آخرين، حدود الاستعمال متقاسمة والمحادثات تقدر تبان. حساب جاهز نبعثولك بالإيميل وكلمة المرور.", "plans": [{"label": "شهر", "price_dzd": 3000}]}, {"category": "ai", "description": "حساب مشترك Claude Pro لمدة شهر. حدود الاستعمال مشتركة مع مستخدمين آخرين.", "emoji": "🟧", "id": "claude-pro", "name": "Claude Pro", "plans": [{"label": "شهر", "price_dzd": 3000}]}, {"category": "ai", "description": "Gemini المتقدم مع مزايا Google One. حساب جاهز نبعثولك بالإيميل وكلمة المرور.", "emoji": "🟦", "id": "gemini-advanced", "name": "Gemini Advanced (Google AI Pro)", "plans": [{"label": "شهر", "price_dzd": 1500}, {"label": "3 شهور", "price_dzd": 3500}]}, {"category": "ai", "description": "أدوات التصميم الاحترافية كاملة. حساب جاهز نبعثولك بالإيميل وكلمة المرور.", "emoji": "🟪", "id": "canva-pro", "name": "Canva Pro", "plans": [{"label": "شهر", "price_dzd": 900}, {"label": "12 شهر", "price_dzd": 2800}]}, {"category": "movies", "description": "أفلام ومسلسلات عالمية وعربية. بروفايل خاص بك.", "emoji": "🟨", "id": "osn-plus", "name": "OSN+ Premium", "plans": [{"label": "شهر", "price_dzd": 1000}, {"label": "3 شهور", "price_dzd": 2400}]}, {"category": "movies", "description": "أنمي بلا إعلانات وبجودة عالية. بروفايل خاص بك.", "emoji": "🟧", "id": "crunchyroll", "name": "Crunchyroll Mega Fan", "plans": [{"label": "شهر", "price_dzd": 1400}, {"label": "3 شهور", "price_dzd": 3500}]}, {"category": "music", "description": "موسيقى عربية وعالمية بلا إعلانات مع التحميل. حساب جاهز نبعثولك بالإيميل وكلمة المرور.", "emoji": "🎤", "id": "anghami-plus", "name": "Anghami Plus", "plans": [{"label": "شهر", "price_dzd": 1800}, {"label": "3 شهور", "price_dzd": 3500}]}, {"category": "music", "description": "موسيقى بلا إعلانات وبجودة عالية. حساب جاهز نبعثولك بالإيميل وكلمة المرور.", "emoji": "🎧", "id": "deezer-premium", "name": "Deezer Premium", "plans": [{"label": "شهر", "price_dzd": 1000}]}, {"category": "games", "description": "مكتبة ألعاب Xbox وPC مع ألعاب جديدة من أول يوم. كود تفعيل.", "emoji": "🟩", "id": "xbox-game-pass", "name": "Xbox Game Pass Ultimate", "plans": [{"label": "شهر", "price_dzd": 4500}]}, {"category": "games", "description": "لعب أونلاين وألعاب شهرية. حدد منطقة حسابك عند الطلب.", "emoji": "🟦", "id": "ps-plus", "name": "PlayStation Plus Essential", "plans": [{"label": "شهر", "price_dzd": 4000}]}, {"category": "other", "description": "مزايا تيليغرام بريميوم. التفعيل على حسابك باليوزرنيم فقط.", "emoji": "🟦", "id": "telegram-premium", "name": "Telegram Premium", "plans": [{"label": "3 شهور", "price_dzd": 3200}, {"label": "12 شهر", "price_dzd": 6000}]}, {"category": "ai", "description": "أدوات مونتاج احترافية وقوالب بريميوم. حساب جاهز نبعثولك بالإيميل وكلمة المرور.", "emoji": "⬛", "id": "capcut-pro", "name": "CapCut Pro", "plans": [{"label": "شهر", "price_dzd": 800}]}, {"category": "other", "description": "VPN سريع وآمن لجهاز واحد. حساب جاهز نبعثولك بالإيميل وكلمة المرور.", "emoji": "🟦", "id": "nordvpn", "name": "NordVPN", "plans": [{"label": "شهر", "price_dzd": 1000}, {"label": "12 شهر", "price_dzd": 6000}]}, {"category": "games", "description": "شحن UC بالآيدي فقط، بلا كلمة مرور. ابعث الآيدي تاعك بعد الدفع.", "emoji": "🟨", "id": "pubg-uc", "name": "PUBG Mobile UC", "plans": [{"label": "60 UC", "price_dzd": 400}, {"label": "325 UC", "price_dzd": 1800}, {"label": "660 UC", "price_dzd": 3400}, {"label": "1800 UC", "price_dzd": 8000}]}, {"category": "games", "description": "شحن جواهر بالآيدي فقط، بلا كلمة مرور. ابعث الآيدي تاعك بعد الدفع.", "emoji": "🔫", "id": "free-fire-diamonds", "name": "Free Fire Diamonds", "plans": [{"label": "100 جوهرة", "price_dzd": 400}, {"label": "310 جوهرة", "price_dzd": 1200}, {"label": "520 جوهرة", "price_dzd": 1800}, {"label": "1060 جوهرة", "price_dzd": 3400}]}, {"category": "other", "description": "كود شحن رصيد Apple للتطبيقات والاشتراكات. قولنا بلد حسابك قبل الطلب، الكود يخدم غير على حساب من نفس البلد.", "emoji": "⬛", "id": "apple-gift-card", "name": "Apple Gift Card", "plans": [{"label": "10 دولار", "price_dzd": 3200}, {"label": "25 دولار", "price_dzd": 7800}, {"label": "50 دولار", "price_dzd": 15200}, {"label": "100 دولار", "price_dzd": 30000}]}, {"category": "movies", "description": "قنوات beIN Sports والماتشات المباشرة على TOD. حساب جاهز نبعثولك بالإيميل وكلمة المرور.", "emoji": "🟪", "id": "tod-bein", "name": "TOD by beIN", "plans": [{"label": "شهر", "price_dzd": 4000}]}, {"category": "games", "description": "نقاط FC Points لUltimate Team. كود تفعيل، قولنا المنصة تاعك: PlayStation، Xbox ولا PC.", "emoji": "🟩", "id": "fc-points", "name": "FC Points", "plans": [{"label": "1050 نقطة", "price_dzd": 3200}, {"label": "2800 نقطة", "price_dzd": 7500}]}, {"category": "games", "description": "بطاقة شحن رصيد PlayStation Store. قولنا بلد حسابك قبل الطلب، الكود يخدم غير على حساب من نفس البلد.", "emoji": "🟦", "id": "psn-card", "name": "بطاقة PlayStation", "plans": [{"label": "10 دولار", "price_dzd": 3400}, {"label": "25 دولار", "price_dzd": 8000}, {"label": "50 دولار", "price_dzd": 15800}, {"label": "100 دولار", "price_dzd": 31200}]}, {"category": "movies", "description": "مسلسلات وأفلام StarzPlay. حساب جاهز نبعثولك بالإيميل وكلمة المرور.", "emoji": "⬛", "id": "starzplay", "name": "StarzPlay", "plans": [{"label": "شهر", "price_dzd": 1500}, {"label": "12 شهر", "price_dzd": 9000}]}, {"category": "games", "description": "عملات eFootball. الشحن بالآيدي تاعك برك، بلا كلمة مرور.", "emoji": "🟦", "id": "efootball-coins", "name": "eFootball Coins", "plans": [{"label": "1040 عملة", "price_dzd": 3200}]}, {"category": "games", "description": "بطاقة Roblox تعطيك 1000 Robux. كود تفعيل على حسابك.", "emoji": "⬛", "id": "robux", "name": "Robux", "plans": [{"label": "1000 Robux", "price_dzd": 3500}]}, {"category": "games", "description": "بطاقة شحن رصيد Steam. قولنا بلد حسابك قبل الطلب.", "emoji": "⬛", "id": "steam-card", "name": "بطاقة Steam", "plans": [{"label": "10 دولار", "price_dzd": 3400}, {"label": "25 دولار", "price_dzd": 8000}, {"label": "50 دولار", "price_dzd": 15500}, {"label": "100 دولار", "price_dzd": 30000}]}, {"category": "games", "description": "بطاقة شحن رصيد Google Play. قولنا بلد حسابك قبل الطلب.", "emoji": "🟩", "id": "google-play-card", "name": "بطاقة Google Play", "plans": [{"label": "10 دولار", "price_dzd": 3400}, {"label": "25 دولار", "price_dzd": 8000}, {"label": "50 دولار", "price_dzd": 15500}, {"label": "100 دولار", "price_dzd": 30000}]}, {"category": "ai", "description": "بحث ذكي Perplexity Pro. حساب مشترك، حدود الاستعمال متقاسمة. حساب جاهز نبعثولك بالإيميل وكلمة المرور.", "emoji": "🟦", "id": "perplexity-pro", "name": "Perplexity Pro", "plans": [{"label": "شهر", "price_dzd": 1500}]}, {"category": "ai", "description": "توليد صور Midjourney. حساب مشترك، حدود الاستعمال متقاسمة. حساب جاهز نبعثولك بالإيميل وكلمة المرور.", "emoji": "⬛", "id": "midjourney", "name": "Midjourney", "plans": [{"label": "شهر", "price_dzd": 3000}]}, {"category": "ai", "description": "توليد أغاني Suno Pro. حساب مشترك، حدود الاستعمال متقاسمة. حساب جاهز نبعثولك بالإيميل وكلمة المرور.", "emoji": "🟧", "id": "suno-pro", "name": "Suno Pro", "plans": [{"label": "شهر", "price_dzd": 2000}]}, {"category": "other", "description": "تعلم اللغات Duolingo Super بلا إعلانات. حساب جاهز نبعثولك بالإيميل وكلمة المرور.", "emoji": "🟩", "id": "duolingo-super", "name": "Duolingo Super", "plans": [{"label": "شهر", "price_dzd": 1000}]}, {"category": "other", "description": "Discord Nitro كامل. حساب جاهز نبعثولك بالإيميل وكلمة المرور.", "emoji": "🟪", "id": "discord-nitro", "name": "Discord Nitro", "plans": [{"label": "شهر", "price_dzd": 4000}]}];
+var GIFT_CARDS = {"apple-gift-card":1,"psn-card":1,"steam-card":1,"google-play-card":1};
+var storeCat = "movies", co = {product:null, plan:0, pay:"", receipt:null};
+function fmtDzd(n){ return n.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g,".") + " دج"; }
+function esc(t){ var d=document.createElement("div"); d.textContent=t||""; return d.innerHTML; }
+function renderStore(){
+  var cats=$("storeCats"); cats.innerHTML="";
+  STORE_CATEGORIES.forEach(function(c){
+    var b=document.createElement("button");
+    b.className="catbtn"+(c[0]===storeCat?" on":""); b.textContent=c[1];
+    b.onclick=function(){ storeCat=c[0]; renderStore(); };
+    cats.appendChild(b);
+  });
+  var list=$("storeList"); list.innerHTML="";
+  STORE_PRODUCTS.filter(function(p){return p.category===storeCat;}).forEach(function(p){
+    var from=Math.min.apply(null,p.plans.map(function(x){return x.price_dzd;}));
+    var b=document.createElement("button");
+    b.className="shopitem storeitem";
+    b.innerHTML='<div class="ic">'+esc(p.emoji)+'</div><div class="tx"><b>'+esc(p.name)+
+      '</b><span>'+esc(p.description)+'</span></div><div class="price2">من '+fmtDzd(from)+
+      '</div><div class="order">اطلب</div>';
+    b.onclick=function(){ openCheckout(p); };
+    list.appendChild(b);
+  });
 }
-var shopLinks = document.querySelectorAll('[data-shop]');
-for (var si=0; si<shopLinks.length; si++) shopLinks[si].onclick = openShopBot;
-$('btnStore').onclick = function(){ show('scr-store'); };
-$('btnStore2').onclick = function(){ show('scr-store'); };
-$('btnHome3').onclick = function(){ show('scr-home'); };
+function paymentReady(){
+  return !!(PAYMENT_CONFIG.flexyNumber && PAYMENT_CONFIG.baridimobRip && PAYMENT_CONFIG.displayName);
+}
+function openCheckout(p){
+  co={product:p,plan:0,pay:"",receipt:null};
+  $("coTitle").textContent=p.emoji+" "+p.name;
+  $("coDesc").textContent=p.description;
+  $("coCountryWrap").style.display=GIFT_CARDS[p.id]?"block":"none";
+  $("coCountry").value=""; $("coCountryWarn").style.display="none";
+  $("coNote").value=""; $("coReceipt").value="";
+  $("coReceiptPrev").style.display="none";
+  var plans=$("coPlans"); plans.innerHTML="";
+  p.plans.forEach(function(pl,i){
+    var b=document.createElement("button");
+    b.className="planbtn"+(i===0?" on":"");
+    b.innerHTML="<span>"+esc(pl.label)+"</span><b>"+fmtDzd(pl.price_dzd)+"</b>";
+    b.onclick=function(){ co.plan=i;
+      plans.querySelectorAll(".planbtn").forEach(function(x,j){x.classList.toggle("on",j===i);});
+      updatePayBox(); };
+    plans.appendChild(b);
+  });
+  $("payFlexy").classList.remove("on"); $("payBaridi").classList.remove("on");
+  updatePayBox(); show("scr-checkout");
+}
+function updatePayBox(){
+  var amount=co.product.plans[co.plan].price_dzd, box=$("payBox");
+  if(!paymentReady()){
+    box.innerHTML="⏳ الدفع داخل التطبيق يتفعّل قريبًا. الطلبات ما زالت ما تفتحتش هنا.";
+  } else if(!co.pay){
+    box.textContent="اختر طريقة الدفع باش يبانولك التفاصيل والمبلغ.";
+  } else if(co.pay==="flexy"){
+    box.innerHTML="حوّل <b>"+fmtDzd(amount)+"</b> عبر Flexy للرقم:<br>"+
+      '<span class="num">'+esc(PAYMENT_CONFIG.flexyNumber)+"</span><br>باسم: "+
+      esc(PAYMENT_CONFIG.displayName)+"<br>من بعد ارفع صورة الوصل لتحت وأكّد الطلب.";
+  } else {
+    box.innerHTML="حوّل <b>"+fmtDzd(amount)+"</b> عبر BaridiMob للـRIP:<br>"+
+      '<span class="num">'+esc(PAYMENT_CONFIG.baridimobRip)+"</span><br>باسم: "+
+      esc(PAYMENT_CONFIG.displayName)+"<br>من بعد ارفع صورة الوصل لتحت وأكّد الطلب.";
+  }
+  validateCheckout();
+}
+function validateCheckout(){
+  var ok=paymentReady() && co.pay && co.receipt;
+  if(GIFT_CARDS[co.product.id]){
+    var c=$("coCountry").value;
+    $("coCountryWarn").style.display=(c==="dz")?"block":"none";
+    ok=ok && (c==="us"||c==="other");
+  }
+  $("btnSubmitOrder").disabled=!ok;
+}
+$("payFlexy").onclick=function(){ co.pay="flexy";
+  $("payFlexy").classList.add("on"); $("payBaridi").classList.remove("on"); updatePayBox(); };
+$("payBaridi").onclick=function(){ co.pay="baridimob";
+  $("payBaridi").classList.add("on"); $("payFlexy").classList.remove("on"); updatePayBox(); };
+$("coCountry").onchange=validateCheckout;
+$("coReceipt").onchange=function(){
+  var f=this.files && this.files[0]; co.receipt=f||null;
+  if(f){ var img=$("coReceiptPrev"); img.src=URL.createObjectURL(f); img.style.display="block"; }
+  validateCheckout();
+};
+$("btnBackStore").onclick=function(){ show("scr-store"); };
+$("btnDoneHome").onclick=function(){ show("scr-home"); };
+$("btnSubmitOrder").onclick=function(){
+  if(!tg || !tg.initData){ toast("افتح التطبيق من بوت تيليغرام باش تطلب"); return; }
+  var btn=this; btn.disabled=true; btn.textContent="⏳ جاري إرسال الطلب…";
+  var fd=new FormData();
+  fd.append("product_id",co.product.id);
+  fd.append("plan_index",String(co.plan));
+  fd.append("payment_method",co.pay);
+  fd.append("note",$("coNote").value||"");
+  if(GIFT_CARDS[co.product.id]) fd.append("account_country",$("coCountry").value);
+  fd.append("receipt",co.receipt);
+  fetch(API_BASE+"/api/orders",{method:"POST",
+    headers:{"X-Telegram-Init-Data":tg.initData},body:fd})
+  .then(function(r){ return r.json().then(function(d){ return {status:r.status,d:d}; }); })
+  .then(function(res){
+    btn.textContent="أكّد الطلب";
+    if(res.d && res.d.ok){
+      $("orderDoneText").innerHTML="طلبك رقم <b>#"+res.d.orderId+"</b> — "+
+        esc(res.d.productName)+" ("+esc(res.d.planLabel)+") بـ"+fmtDzd(res.d.amountDzd)+
+        ".<br>راهو في التحقق من وصل الدفع، والتفعيل يوصلك في تيليغرام بعد التأكيد.";
+      show("scr-order-done");
+    } else { btn.disabled=false; toast("ما قدرناش نسجلو الطلب، عاود المحاولة"); }
+  })
+  .catch(function(){ btn.disabled=false; btn.textContent="أكّد الطلب";
+    toast("ما كانش اتصال، عاود المحاولة"); });
+};
+renderStore();
+$("btnStore").onclick=function(){ show("scr-store"); };
+$("btnStore2").onclick=function(){ show("scr-store"); };
+$("btnHome3").onclick=function(){ show("scr-home"); };
 
 /* nav */
 $('btnPlay').onclick = function(){ startRound(false); };

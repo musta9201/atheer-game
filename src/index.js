@@ -274,8 +274,38 @@ async function ensureOrders(env) {
        amount_dzd INTEGER NOT NULL, payment_method TEXT NOT NULL,
        account_country TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
        receipt_file_id TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending_verification',
-       notified INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)`).run();
+       notified INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL,
+       delivered_email TEXT NOT NULL DEFAULT '', delivered_password TEXT NOT NULL DEFAULT '')`).run();
+  // قواعد قديمة: زيد أعمدة التسليم إذا ما كانوش (ALTER يفشل إذا موجودين، عادي)
+  for (const col of ["delivered_email TEXT NOT NULL DEFAULT ''",
+                     "delivered_password TEXT NOT NULL DEFAULT ''"]) {
+    try { await env.DB.prepare(`ALTER TABLE orders ADD COLUMN ${col}`).run(); } catch {}
+  }
   ordersReady = true;
+}
+let messagesReady = false;
+async function ensureMessages(env) {
+  if (messagesReady) return;
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS messages (
+       id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL,
+       direction TEXT NOT NULL,               -- customer | admin
+       text TEXT NOT NULL, is_read INTEGER NOT NULL DEFAULT 0,
+       created_at INTEGER NOT NULL)`).run();
+  await env.DB.prepare(
+    "CREATE INDEX IF NOT EXISTS idx_messages_user ON messages(user_id, id)").run();
+  messagesReady = true;
+}
+async function tgSend(env, chatId, text) {
+  if (!env.BOT_TOKEN || !chatId) return false;
+  try {
+    const r = await fetch("https://api.telegram.org/bot" + env.BOT_TOKEN + "/sendMessage", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: chatId, text }),
+    });
+    const d = await r.json().catch(() => null);
+    return !!(d && d.ok);
+  } catch { return false; }
 }
 async function notifyAdminOrder(env, order, receipt) {
   // تفاصيل «طلب جديد» توصل للأدمين برك، ما تخرجش للزبون.
@@ -285,7 +315,10 @@ async function notifyAdminOrder(env, order, receipt) {
     "المبلغ: " + order.amount_dzd + " دج (" + (order.payment_method === "flexy" ? "Flexy" : "BaridiMob") + ")",
     "الزبون: " + order.user_name + (order.username ? " (@" + order.username + ")" : "") + " — " + order.user_id,
     order.account_country ? "بلد الحساب: " + order.account_country : "",
-    order.note ? "ملاحظة: " + order.note : ""].filter(Boolean).join("\n");
+    order.note ? "ملاحظة: " + order.note : "",
+    "[#o" + order.id + "]",
+    "للتحقق والتسليم: /deliver " + order.id + " email password",
+    "للرفض: /reject " + order.id].filter(Boolean).join("\n");
   const fd = new FormData();
   fd.append("chat_id", String(env.ADMIN_ID));
   fd.append("photo", receipt, receipt.name || "receipt.jpg");
@@ -336,6 +369,99 @@ async function createOrder(req, env, user) {
     .bind(notified ? 1 : 0, fileId, orderId).run();
   return json(req, { ok: true, orderId, amountDzd: v.amountDzd,
     productName: v.product.name, planLabel: v.plan.label, status: "pending_verification" });
+}
+
+// ---------- تواصل معنا + طلباتي + تسليم الأدمين ----------
+// الإيميل وكلمة المرور يبانو غير لصاحب الطلب وبعد التسليم برك، وما يتسجلوش في logs.
+async function sendCustomerMessage(req, env, user) {
+  const body = await req.json().catch(() => null);
+  const text = body && typeof body.text === "string" ? body.text.trim() : "";
+  if (!text || text.length > 1000) return json(req, { ok: false, error: "bad_text" }, 400);
+  await ensureMessages(env);
+  const now = Math.floor(Date.now() / 1000);
+  const ins = await env.DB.prepare(
+    "INSERT INTO messages(user_id,direction,text,created_at) VALUES(?,'customer',?,?)")
+    .bind(user.id, text, now).run();
+  const name = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.username || "زبون";
+  await tgSend(env, env.ADMIN_ID,
+    "💬 رسالة جديدة من المتجر [#u" + user.id + "]\n" +
+    "الزبون: " + name + (user.username ? " (@" + user.username + ")" : "") + " — " + user.id + "\n\n" +
+    text + "\n\n↩️ رد على هذي الرسالة (Reply) والرد يوصل للزبون في التطبيق.");
+  return json(req, { ok: true, message: { id: ins.meta.last_row_id, direction: "customer", text, created_at: now } });
+}
+async function listCustomerMessages(req, env, user) {
+  await ensureMessages(env);
+  const rows = (await env.DB.prepare(
+    "SELECT id,direction,text,created_at FROM messages WHERE user_id=? ORDER BY id DESC LIMIT 50")
+    .bind(user.id).all()).results;
+  await env.DB.prepare(
+    "UPDATE messages SET is_read=1 WHERE user_id=? AND direction='admin' AND is_read=0")
+    .bind(user.id).run();
+  return json(req, { ok: true, messages: rows.reverse() });
+}
+async function listMyOrders(req, env, user) {
+  await ensureOrders(env);
+  const rows = (await env.DB.prepare(
+    `SELECT id,product_name,plan_label,amount_dzd,payment_method,status,created_at,
+            delivered_email,delivered_password
+     FROM orders WHERE user_id=? ORDER BY id DESC LIMIT 50`).bind(user.id).all()).results;
+  const orders = rows.map((o) => {
+    const delivered = o.status === "delivered";
+    return {
+      id: o.id, productName: o.product_name, planLabel: o.plan_label,
+      amountDzd: o.amount_dzd, paymentMethod: o.payment_method,
+      status: delivered ? "delivered" : o.status === "rejected" ? "rejected" : "pending",
+      createdAt: o.created_at,
+      ...(delivered ? { email: o.delivered_email, password: o.delivered_password } : {}),
+    };
+  });
+  return json(req, { ok: true, orders });
+}
+async function adminReply(req, env) {
+  const body = await req.json().catch(() => null);
+  const text = body && typeof body.text === "string" ? body.text.trim() : "";
+  if (!body || !Number.isInteger(body.user_id) || !text || text.length > 2000)
+    return json(req, { ok: false, error: "bad request" }, 400);
+  await ensureMessages(env);
+  const now = Math.floor(Date.now() / 1000);
+  const ins = await env.DB.prepare(
+    "INSERT INTO messages(user_id,direction,text,created_at) VALUES(?,'admin',?,?)")
+    .bind(body.user_id, text, now).run();
+  await tgSend(env, body.user_id, "💬 وصلتك رسالة من ATHEER، افتح التطبيق ← المتجر ← تواصل معنا.");
+  return json(req, { ok: true, messageId: ins.meta.last_row_id });
+}
+async function adminDeliver(req, env) {
+  const body = await req.json().catch(() => null);
+  const email = body && typeof body.email === "string" ? body.email.trim() : "";
+  const password = body && typeof body.password === "string" ? body.password : "";
+  if (!body || !Number.isInteger(body.order_id) || !email || email.length > 200 ||
+      !password || password.length > 200)
+    return json(req, { ok: false, error: "bad request" }, 400);
+  await ensureOrders(env);
+  const order = await env.DB.prepare("SELECT id,user_id FROM orders WHERE id=?")
+    .bind(body.order_id).first();
+  if (!order) return json(req, { ok: false, error: "order_not_found" }, 404);
+  await env.DB.prepare(
+    "UPDATE orders SET status='delivered', delivered_email=?, delivered_password=? WHERE id=?")
+    .bind(email, password, body.order_id).run();
+  await tgSend(env, order.user_id,
+    "✅ تم تسليم طلبك #" + body.order_id + " — افتح التطبيق ← المتجر ← طلباتي باش تلقى الإيميل وكلمة المرور.");
+  return json(req, { ok: true, orderId: body.order_id, status: "delivered" });
+}
+async function adminReject(req, env) {
+  const body = await req.json().catch(() => null);
+  if (!body || !Number.isInteger(body.order_id))
+    return json(req, { ok: false, error: "bad request" }, 400);
+  await ensureOrders(env);
+  const order = await env.DB.prepare("SELECT id,user_id FROM orders WHERE id=?")
+    .bind(body.order_id).first();
+  if (!order) return json(req, { ok: false, error: "order_not_found" }, 404);
+  await env.DB.prepare(
+    "UPDATE orders SET status='rejected', delivered_email='', delivered_password='' WHERE id=?")
+    .bind(body.order_id).run();
+  await tgSend(env, order.user_id,
+    "⚠️ طلبك #" + body.order_id + " ترفض بعد التحقق من الوصل. كلمنا في «تواصل معنا» داخل المتجر.");
+  return json(req, { ok: true, orderId: body.order_id, status: "rejected" });
 }
 
 // ---------- المزامنة مع البوت ----------
@@ -438,6 +564,15 @@ export default {
           balance: await playBalance(env, body.user_id) });
       }
 
+      // أوامر الأدمين من البوت: بسر المزامنة، بلا initData
+      if (url.pathname.startsWith("/api/admin/")) {
+        if (!syncAuthorized(req, env)) return json(req, { ok: false, error: "unauthorized" }, 401);
+        if (url.pathname === "/api/admin/reply" && req.method === "POST") return adminReply(req, env);
+        if (url.pathname === "/api/admin/deliver" && req.method === "POST") return adminDeliver(req, env);
+        if (url.pathname === "/api/admin/reject" && req.method === "POST") return adminReject(req, env);
+        return json(req, { ok: false, error: "not found" }, 404);
+      }
+
       if (url.pathname.startsWith("/api/")) {
         const initData = req.headers.get("X-Telegram-Init-Data") || "";
         const user = await validateInitData(initData, env.BOT_TOKEN);
@@ -445,6 +580,13 @@ export default {
 
         if (url.pathname === "/api/orders" && req.method === "POST")
           return createOrder(req, env, user);
+
+        if (url.pathname === "/api/messages" && req.method === "POST")
+          return sendCustomerMessage(req, env, user);
+        if (url.pathname === "/api/messages" && req.method === "GET")
+          return listCustomerMessages(req, env, user);
+        if (url.pathname === "/api/my-orders" && req.method === "GET")
+          return listMyOrders(req, env, user);
 
         if (url.pathname === "/api/state" && req.method === "GET")
           return json(req, await stateFor(env, user));

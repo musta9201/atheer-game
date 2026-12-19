@@ -4,11 +4,18 @@
 //
 // الأسرار (wrangler secret put): BOT_TOKEN, SYNC_SECRET — ما كانش حتى سر في الكود.
 import { GAME } from "./questions.js";
+import { PRODUCTS } from "./catalog.js";
 
 const ALLOWED_ORIGINS = new Set([
   "https://musta9201.github.io",
 ]);
 const FIRST_END = Date.UTC(2026, 11, 31); // أول خميس: نهاية أول مسابقة
+// نقاط اللعب 🎮 (من الإعلانات) وحدها، ونقاط الترتيب 🏆 وحدها.
+// كل إعلان كامل = نقطة لعب وحدة، وسؤال إضافي = 3 نقاط لعب.
+export const PLAY_POINT_RULES = {
+  pointsPerAd: 1, maxAdsPerDay: 6, extraQuestionCost: 3,
+  maxAdExtraPerDay: 2, hintCost: 2,
+};
 
 // ---------- أدوات عامة ----------
 function corsHeaders(req) {
@@ -17,7 +24,7 @@ function corsHeaders(req) {
   return {
     "Access-Control-Allow-Origin": allow,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, X-Telegram-Init-Data, X-Sync-Secret",
+    "Access-Control-Allow-Headers": "Content-Type, X-Telegram-Init-Data, X-Sync-Secret, X-Ad-Postback-Secret",
     "Vary": "Origin",
   };
 }
@@ -80,6 +87,54 @@ async function bought(env, uid, day, kind) {
     "SELECT 1 FROM purchases WHERE user_id=? AND day=? AND kind=?").bind(uid, day, kind).first();
   return !!r;
 }
+
+// ---------- نقاط اللعب (إعلانات) ----------
+let playPointsReady = false;
+async function ensurePlayPoints(env) {
+  if (playPointsReady) return;
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS play_points (
+       ref TEXT PRIMARY KEY, user_id INTEGER NOT NULL, day TEXT NOT NULL,
+       delta INTEGER NOT NULL, reason TEXT NOT NULL DEFAULT '')`).run();
+  playPointsReady = true;
+}
+async function playBalance(env, uid) {
+  await ensurePlayPoints(env);
+  const r = await env.DB.prepare(
+    "SELECT COALESCE(SUM(delta),0) AS bal FROM play_points WHERE user_id=?").bind(uid).first();
+  return r.bal;
+}
+async function adsToday(env, uid, day) {
+  await ensurePlayPoints(env);
+  const r = await env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM play_points WHERE user_id=? AND day=? AND reason='ad'")
+    .bind(uid, day).first();
+  return r.n;
+}
+async function adExtraToday(env, uid, day) {
+  const r = await env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM purchases WHERE user_id=? AND day=? AND kind LIKE 'ad_extra_%'")
+    .bind(uid, day).first();
+  return r.n;
+}
+async function dailyLimit(env, uid, day) {
+  const starsExtra = (await bought(env, uid, day, "extra")) ? 3 : 0;
+  return 3 + starsExtra + (await adExtraToday(env, uid, day));
+}
+async function playPointsState(env, uid, day) {
+  const [balance, ads, extras] = await Promise.all([
+    playBalance(env, uid), adsToday(env, uid, day), adExtraToday(env, uid, day)]);
+  return {
+    balance, adsToday: ads,
+    adsLeft: Math.max(0, PLAY_POINT_RULES.maxAdsPerDay - ads),
+    pointsPerAd: PLAY_POINT_RULES.pointsPerAd,
+    extraQuestionCost: PLAY_POINT_RULES.extraQuestionCost,
+    hintCost: PLAY_POINT_RULES.hintCost,
+    adExtraToday: extras,
+    adExtraLeft: Math.max(0, PLAY_POINT_RULES.maxAdExtraPerDay - extras),
+  };
+}
+
 export function pickPool({ seen, takenToday, ownToday, usedToday, need, bankSize }) {
   // الأولوية: حتى سؤال ما يتعاود عند زوج لاعبين في نفس النهار (منع الغش)،
   // من بعد ما يتعاودش عند نفس اللاعب، وفي الأخير الأقل استعمالا اليوم.
@@ -107,7 +162,7 @@ function shuffle(a) {
   return a;
 }
 async function ensureAssignments(env, uid, day) {
-  const limit = (await bought(env, uid, day, "extra")) ? 6 : 3;
+  const limit = await dailyLimit(env, uid, day);
   let rows = (await env.DB.prepare(
     "SELECT qnum, game_idx FROM assignments WHERE user_id=? AND day=? ORDER BY qnum")
     .bind(uid, day).all()).results;
@@ -179,9 +234,108 @@ async function stateFor(env, user) {
     }),
     played: played.map((p) => ({ qnum: p.qnum, correct: !!p.correct, points: p.points })),
     dayPoints: played.reduce((s, p) => s + p.points, 0),
+    playPoints: await playPointsState(env, user.id, day),
     total: await contestTotal(env, user.id, period.start),
     leaderboard: await leaderboard(env, period.start),
   };
+}
+
+
+// ---------- متجر ATHEER داخل التطبيق (طلب كامل بلا وسيط) ----------
+// السعر يتحسب هنا من الكتالوج؛ أي سعر يبعثو العميل يتجاهل.
+export const GIFT_CARD_IDS = new Set(["apple-gift-card","psn-card","steam-card","google-play-card"]);
+export function validateOrder(body) {
+  if (!body || typeof body.product_id !== "string") return { error: "bad_product" };
+  const product = PRODUCTS.find((x) => x.id === body.product_id);
+  if (!product) return { error: "bad_product" };
+  const planIndex = Number(body.plan_index);
+  if (!Number.isInteger(planIndex) || planIndex < 0 || planIndex >= product.plans.length)
+    return { error: "bad_plan" };
+  if (!["flexy","baridimob"].includes(body.payment_method)) return { error: "bad_payment" };
+  const note = typeof body.note === "string" ? body.note.trim().slice(0, 300) : "";
+  let accountCountry = "";
+  if (GIFT_CARD_IDS.has(product.id)) {
+    accountCountry = String(body.account_country || "");
+    if (!["us","dz","other"].includes(accountCountry)) return { error: "bad_country" };
+    if (accountCountry === "dz") return { error: "dz_gift_card" };
+  }
+  const plan = product.plans[planIndex];
+  return { product, plan, planIndex, paymentMethod: body.payment_method,
+           amountDzd: plan.price_dzd, note, accountCountry };
+}
+let ordersReady = false;
+async function ensureOrders(env) {
+  if (ordersReady) return;
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS orders (
+       id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL,
+       user_name TEXT NOT NULL DEFAULT '', username TEXT NOT NULL DEFAULT '',
+       product_id TEXT NOT NULL, product_name TEXT NOT NULL, plan_label TEXT NOT NULL,
+       amount_dzd INTEGER NOT NULL, payment_method TEXT NOT NULL,
+       account_country TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
+       receipt_file_id TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending_verification',
+       notified INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)`).run();
+  ordersReady = true;
+}
+async function notifyAdminOrder(env, order, receipt) {
+  // تفاصيل «طلب جديد» توصل للأدمين برك، ما تخرجش للزبون.
+  if (!env.ADMIN_ID || !env.BOT_TOKEN) return { notified: false, fileId: "" };
+  const caption = ["🛍️ طلب جديد من التطبيق #" + order.id,
+    order.product_name + " — " + order.plan_label,
+    "المبلغ: " + order.amount_dzd + " دج (" + (order.payment_method === "flexy" ? "Flexy" : "BaridiMob") + ")",
+    "الزبون: " + order.user_name + (order.username ? " (@" + order.username + ")" : "") + " — " + order.user_id,
+    order.account_country ? "بلد الحساب: " + order.account_country : "",
+    order.note ? "ملاحظة: " + order.note : ""].filter(Boolean).join("\n");
+  const fd = new FormData();
+  fd.append("chat_id", String(env.ADMIN_ID));
+  fd.append("photo", receipt, receipt.name || "receipt.jpg");
+  fd.append("caption", caption);
+  const r = await fetch("https://api.telegram.org/bot" + env.BOT_TOKEN + "/sendPhoto",
+    { method: "POST", body: fd });
+  const data = await r.json().catch(() => null);
+  const fileId = data?.result?.photo?.at(-1)?.file_id || "";
+  return { notified: !!(data && data.ok), fileId };
+}
+async function createOrder(req, env, user) {
+  const form = await req.formData().catch(() => null);
+  if (!form) return json(req, { ok: false, error: "bad_form" }, 400);
+  const v = validateOrder({
+    product_id: form.get("product_id"), plan_index: form.get("plan_index"),
+    payment_method: form.get("payment_method"), note: form.get("note"),
+    account_country: form.get("account_country"),
+  });
+  if (v.error) return json(req, { ok: false, error: v.error }, 400);
+  const receipt = form.get("receipt");
+  if (!receipt || typeof receipt === "string" || !receipt.size)
+    return json(req, { ok: false, error: "receipt_required" }, 400);
+  if (receipt.size > 5 * 1024 * 1024)
+    return json(req, { ok: false, error: "receipt_too_big" }, 400);
+  if (!String(receipt.type || "").startsWith("image/"))
+    return json(req, { ok: false, error: "receipt_not_image" }, 400);
+  await ensureOrders(env);
+  const name = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.username || "زبون";
+  const ins = await env.DB.prepare(
+    `INSERT INTO orders(user_id,user_name,username,product_id,product_name,plan_label,
+       amount_dzd,payment_method,account_country,note,created_at)
+     VALUES(?,?,?,?,?,?,?,?,?,?,?)`)
+    .bind(user.id, name, user.username || "", v.product.id, v.product.name, v.plan.label,
+          v.amountDzd, v.paymentMethod, v.accountCountry, v.note,
+          Math.floor(Date.now() / 1000)).run();
+  const orderId = ins.meta.last_row_id;
+  let notified = false, fileId = "";
+  try {
+    const n = await notifyAdminOrder(env,
+      { id: orderId, user_id: user.id, user_name: name, username: user.username || "",
+        product_name: v.product.name, plan_label: v.plan.label,
+        amount_dzd: v.amountDzd, payment_method: v.paymentMethod,
+        account_country: v.accountCountry, note: v.note }, receipt);
+    notified = n.notified; fileId = n.fileId;
+  } catch { /* الطلب مسجل؛ الإشعار يتعاود يدويا */ }
+  // الوصل ما يتخزنش عندنا: يروح للأدمين في تيليغرام ويبقى غير file_id تاعو.
+  await env.DB.prepare("UPDATE orders SET notified=?, receipt_file_id=? WHERE id=?")
+    .bind(notified ? 1 : 0, fileId, orderId).run();
+  return json(req, { ok: true, orderId, amountDzd: v.amountDzd,
+    productName: v.product.name, planLabel: v.plan.label, status: "pending_verification" });
 }
 
 // ---------- المزامنة مع البوت ----------
@@ -259,10 +413,38 @@ export default {
         return json(req, { ok: false, error: "not found" }, 404);
       }
 
+
+      // تأكيد شبكة الإعلانات (server-to-server): العميل وحدو ما يقدرش يزيد نقاط.
+      // الصيغة النهائية تتبدل حسب شبكة الإعلانات، والسر يتحط في Cloudflare.
+      if (url.pathname === "/ads/postback" && req.method === "POST") {
+        if (!env.AD_POSTBACK_SECRET)
+          return json(req, { ok: false, error: "ads not configured" }, 503);
+        const given = req.headers.get("X-Ad-Postback-Secret") || "";
+        if (!timingSafeEqual(given, env.AD_POSTBACK_SECRET))
+          return json(req, { ok: false, error: "unauthorized" }, 401);
+        const body = await req.json().catch(() => null);
+        if (!body || !Number.isInteger(body.user_id) ||
+            typeof body.ad_id !== "string" || !body.ad_id || body.ad_id.length > 128)
+          return json(req, { ok: false, error: "bad request" }, 400);
+        const day = algiersDay();
+        if ((await adsToday(env, body.user_id, day)) >= PLAY_POINT_RULES.maxAdsPerDay)
+          return json(req, { ok: true, credited: false, reason: "daily_cap",
+            balance: await playBalance(env, body.user_id) });
+        const ins = await env.DB.prepare(
+          "INSERT OR IGNORE INTO play_points(ref,user_id,day,delta,reason) VALUES(?,?,?,?, 'ad')")
+          .bind(`ad:${body.user_id}:${body.ad_id}`, body.user_id, day,
+                PLAY_POINT_RULES.pointsPerAd).run();
+        return json(req, { ok: true, credited: !!ins.meta.changes,
+          balance: await playBalance(env, body.user_id) });
+      }
+
       if (url.pathname.startsWith("/api/")) {
         const initData = req.headers.get("X-Telegram-Init-Data") || "";
         const user = await validateInitData(initData, env.BOT_TOKEN);
         if (!user) return json(req, { ok: false, error: "invalid initData" }, 401);
+
+        if (url.pathname === "/api/orders" && req.method === "POST")
+          return createOrder(req, env, user);
 
         if (url.pathname === "/api/state" && req.method === "GET")
           return json(req, await stateFor(env, user));
@@ -270,6 +452,57 @@ export default {
         if (url.pathname === "/api/leaderboard" && req.method === "GET") {
           const period = contestPeriod(algiersDay());
           return json(req, { ok: true, contest: period, leaderboard: await leaderboard(env, period.start) });
+        }
+
+
+        if (url.pathname === "/api/play-points/extra" && req.method === "POST") {
+          const day = algiersDay();
+          const pp = await playPointsState(env, user.id, day);
+          if (pp.adExtraLeft <= 0)
+            return json(req, { ok: false, error: "daily_extra_cap", playPoints: pp }, 409);
+          if (pp.balance < PLAY_POINT_RULES.extraQuestionCost)
+            return json(req, { ok: false, error: "insufficient_play_points", playPoints: pp }, 409);
+          const n = pp.adExtraToday + 1;
+          const ins = await env.DB.prepare(
+            "INSERT OR IGNORE INTO play_points(ref,user_id,day,delta,reason) VALUES(?,?,?,?, 'extra_question')")
+            .bind(`spend:extra:${user.id}:${day}:${n}`, user.id, day,
+                  -PLAY_POINT_RULES.extraQuestionCost).run();
+          if (!ins.meta.changes)
+            return json(req, { ok: false, error: "already_spent", playPoints: pp }, 409);
+          await env.DB.prepare(
+            "INSERT OR IGNORE INTO purchases(user_id,day,kind) VALUES(?,?,?)")
+            .bind(user.id, day, `ad_extra_${n}`).run();
+          return json(req, await stateFor(env, user));
+        }
+
+        if (url.pathname === "/api/play-points/hint" && req.method === "POST") {
+          const body = await req.json().catch(() => null);
+          if (!body || !Number.isInteger(body.qnum) || body.qnum < 0)
+            return json(req, { ok: false, error: "bad request" }, 400);
+          const day = algiersDay();
+          const { rows } = await ensureAssignments(env, user.id, day);
+          const row = rows.find((r) => r.qnum === body.qnum);
+          if (!row) return json(req, { ok: false, error: "no question" }, 409);
+          const answer = GAME[row.game_idx][3];
+          const wrong = [0, 1, 2, 3].filter((i) => i !== answer);
+          const removed = [wrong[body.qnum % 3], wrong[(body.qnum + 1) % 3]];
+          if (await bought(env, user.id, day, `hint_ad:${body.qnum}`))
+            return json(req, { ok: true, removed,
+              playPoints: await playPointsState(env, user.id, day) });
+          const pp = await playPointsState(env, user.id, day);
+          if (pp.balance < PLAY_POINT_RULES.hintCost)
+            return json(req, { ok: false, error: "insufficient_play_points", playPoints: pp }, 409);
+          const ins = await env.DB.prepare(
+            "INSERT OR IGNORE INTO play_points(ref,user_id,day,delta,reason) VALUES(?,?,?,?, 'hint')")
+            .bind(`spend:hint:${user.id}:${day}:${body.qnum}`, user.id, day,
+                  -PLAY_POINT_RULES.hintCost).run();
+          if (!ins.meta.changes)
+            return json(req, { ok: false, error: "already_spent", playPoints: pp }, 409);
+          await env.DB.prepare(
+            "INSERT OR IGNORE INTO purchases(user_id,day,kind) VALUES(?,?,?)")
+            .bind(user.id, day, `hint_ad:${body.qnum}`).run();
+          return json(req, { ok: true, removed,
+            playPoints: await playPointsState(env, user.id, day) });
         }
 
         if (url.pathname === "/api/answer" && req.method === "POST") {

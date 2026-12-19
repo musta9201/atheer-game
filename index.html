@@ -186,6 +186,30 @@ h2.title{font-size:25px;font-weight:900;text-align:center;margin:6px 0}
 select.field option{color:#111}
 .receiptprev{width:100%;border-radius:16px;margin-top:12px;display:none}
 .btn:disabled{opacity:.45}
+/* تواصل معنا + طلباتي */
+.storeactions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 14px}
+.chatbox{display:flex;flex-direction:column;gap:9px;margin:14px 0;min-height:180px}
+.bubble{max-width:82%;padding:11px 15px;border-radius:18px;font-weight:700;line-height:1.7;
+  white-space:pre-wrap;word-break:break-word;font-size:15.5px}
+.bubble.me{align-self:flex-start;background:linear-gradient(145deg,var(--gold),var(--gold2));color:#231a00;
+  border-bottom-right-radius:6px}
+.bubble.them{align-self:flex-end;background:var(--tint);color:var(--text);border-bottom-left-radius:6px}
+.chatrow{display:flex;gap:9px;align-items:flex-end}
+.chatrow textarea{flex:1;resize:none;margin-top:0}
+.chatrow .btn{width:auto;padding:13px 20px}
+.ordercard{background:var(--tint);border-radius:18px;padding:16px;margin-bottom:11px;text-align:right}
+.ordercard .head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ordercard b{font-size:16.5px}
+.ordercard .meta{color:var(--muted);font-weight:700;font-size:13.5px;line-height:1.9}
+.badge{flex:none;border-radius:999px;padding:5px 13px;font-weight:900;font-size:13px}
+.badge.pending{background:rgba(245,197,66,.18);color:var(--gold2)}
+.badge.delivered{background:rgba(34,197,94,.18);color:#4ade80}
+.badge.rejected{background:rgba(239,68,68,.18);color:#f87171}
+.cred{background:rgba(0,0,0,.25);border-radius:14px;padding:12px 14px;margin-top:11px;line-height:2}
+.cred .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.cred .val{direction:ltr;unicode-bidi:embed;font-weight:900;color:var(--gold2);word-break:break-all}
+.copybtn{flex:none;border:0;border-radius:999px;padding:6px 14px;font-family:inherit;font-weight:900;
+  background:var(--tint-gold);color:var(--gold2);cursor:pointer;font-size:13px}
 
 </style>
 </head>
@@ -316,6 +340,10 @@ select.field option{color:#111}
     <div class="big">🛍️</div>
     <h2 class="title">متجر ATHEER</h2>
     <p class="sub">اختر اشتراكك واطلب وخلّص هنا في التطبيق مباشرة.</p>
+    <div class="storeactions">
+      <button class="btn btn-gold" id="btnChat">💬 تواصل معنا</button>
+      <button class="btn btn-ghost" id="btnMyOrders">🧾 طلباتي</button>
+    </div>
     <div class="cats" id="storeCats"></div>
     <div class="shop" id="storeList"></div>
     <button class="btn btn-ghost" id="btnHome3" style="margin-top:16px">🏠 الرئيسية</button>
@@ -357,7 +385,31 @@ select.field option{color:#111}
     <div class="big">✅</div>
     <h2 class="title">وصلنا طلبك</h2>
     <p class="sub" id="orderDoneText"></p>
-    <button class="btn btn-play" id="btnDoneHome" style="margin-top:18px">🏠 الرئيسية</button>
+    <button class="btn btn-gold" id="btnDoneOrders" style="margin-top:18px">🧾 شوف طلباتي</button>
+    <button class="btn btn-play" id="btnDoneHome" style="margin-top:10px">🏠 الرئيسية</button>
+  </section>
+
+  <!-- تواصل معنا -->
+  <section class="screen" id="scr-chat">
+    <div class="big">💬</div>
+    <h2 class="title">تواصل معنا</h2>
+    <p class="sub">اكتبلنا هنا والرد يوصلك في نفس البلاصة.</p>
+    <div class="chatbox" id="chatBox"></div>
+    <div class="chatrow">
+      <textarea class="field" id="chatInput" rows="2" maxlength="1000"
+        placeholder="اكتب رسالتك…"></textarea>
+      <button class="btn btn-gold" id="btnSendMsg">ابعث</button>
+    </div>
+    <button class="btn btn-ghost" id="btnChatBack" style="margin-top:14px">↩️ رجوع للمتجر</button>
+  </section>
+
+  <!-- طلباتي -->
+  <section class="screen" id="scr-myorders">
+    <div class="big">🧾</div>
+    <h2 class="title">طلباتي</h2>
+    <p class="sub">طلباتك وحالتها. كي يتم التسليم، الإيميل وكلمة المرور يبانو هنا.</p>
+    <div id="myOrdersList"></div>
+    <button class="btn btn-ghost" id="btnOrdersBack" style="margin-top:14px">↩️ رجوع للمتجر</button>
   </section>
 
 </div>
@@ -838,13 +890,105 @@ $("btnSubmitOrder").onclick=function(){
     if(res.d && res.d.ok){
       $("orderDoneText").innerHTML="طلبك رقم <b>#"+res.d.orderId+"</b> — "+
         esc(res.d.productName)+" ("+esc(res.d.planLabel)+") بـ"+fmtDzd(res.d.amountDzd)+
-        ".<br>راهو في التحقق من وصل الدفع، والتفعيل يوصلك في تيليغرام بعد التأكيد.";
+        ".<br>راهو في التحقق من وصل الدفع، وكي يتم التسليم تلقى الإيميل وكلمة المرور في «طلباتي».";
       show("scr-order-done");
     } else { btn.disabled=false; toast("ما قدرناش نسجلو الطلب، عاود المحاولة"); }
   })
   .catch(function(){ btn.disabled=false; btn.textContent="أكّد الطلب";
     toast("ما كانش اتصال، عاود المحاولة"); });
 };
+/* ================= تواصل معنا + طلباتي ================= */
+var chatTimer=null, chatLastId=0;
+function stopChatPoll(){ if(chatTimer){ clearInterval(chatTimer); chatTimer=null; } }
+function renderChat(msgs){
+  var box=$("chatBox"); box.innerHTML="";
+  if(!msgs.length){
+    box.innerHTML='<div class="empty">ما كان حتى رسالة بعد.<br>اكتبلنا سؤالك ولا مشكلتك ونردو عليك هنا 💬</div>';
+    return;
+  }
+  msgs.forEach(function(m){
+    var d=document.createElement("div");
+    d.className="bubble "+(m.direction==="customer"?"me":"them");
+    d.textContent=m.text; box.appendChild(d);
+  });
+  chatLastId=msgs[msgs.length-1].id;
+  window.scrollTo(0,document.body.scrollHeight);
+}
+function loadChat(){
+  return apiFetch("/api/messages").then(function(d){ renderChat(d.messages||[]); })
+    .catch(function(){});
+}
+function openChat(){
+  if(!tg || !tg.initData){ toast("افتح التطبيق من بوت تيليغرام باش تتواصل معنا"); return; }
+  show("scr-chat"); loadChat();
+  stopChatPoll();
+  chatTimer=setInterval(function(){
+    if(!$("scr-chat").classList.contains("active")){ stopChatPoll(); return; }
+    loadChat();
+  },10000);
+}
+$("btnChat").onclick=openChat;
+$("btnChatBack").onclick=function(){ stopChatPoll(); show("scr-store"); };
+$("btnSendMsg").onclick=function(){
+  var input=$("chatInput"), text=input.value.trim();
+  if(!text) return;
+  var btn=this; btn.disabled=true;
+  apiFetch("/api/messages",{method:"POST",body:JSON.stringify({text:text})})
+  .then(function(){ input.value=""; btn.disabled=false; loadChat(); })
+  .catch(function(){ btn.disabled=false; toast("ما وصلتش الرسالة، عاود المحاولة"); });
+};
+function statusBadge(s){
+  if(s==="delivered") return '<span class="badge delivered">✅ تم التسليم</span>';
+  if(s==="rejected") return '<span class="badge rejected">❌ مرفوض</span>';
+  return '<span class="badge pending">⏳ قيد التحقق</span>';
+}
+function copyVal(v){
+  if(navigator.clipboard) navigator.clipboard.writeText(v)
+    .then(function(){ toast("📋 تنسخ"); });
+}
+function renderMyOrders(orders){
+  var list=$("myOrdersList"); list.innerHTML="";
+  if(!orders.length){
+    list.innerHTML='<div class="empty">ما عندك حتى طلب بعد.<br>اطلب من المتجر وطلبك يبان هنا 🧾</div>';
+    return;
+  }
+  var creds=[];
+  orders.forEach(function(o){
+    var card=document.createElement("div"); card.className="ordercard";
+    var when=new Date(o.createdAt*1000).toLocaleDateString("fr-FR");
+    var html='<div class="head"><b>'+esc(o.productName)+' — '+esc(o.planLabel)+'</b>'+
+      statusBadge(o.status)+'</div>'+
+      '<div class="meta">طلب #'+o.id+' • '+fmtDzd(o.amountDzd)+' • '+
+      (o.paymentMethod==="flexy"?"Flexy":"BaridiMob")+' • '+when+'</div>';
+    if(o.status==="delivered" && o.email){
+      html+='<div class="cred">'+
+        '<div class="row"><span>📧 الإيميل: <span class="val">'+esc(o.email)+'</span></span>'+
+        '<button class="copybtn" data-copy="'+(creds.push(o.email)-1)+'">انسخ</button></div>'+
+        '<div class="row"><span>🔑 كلمة المرور: <span class="val">'+esc(o.password)+'</span></span>'+
+        '<button class="copybtn" data-copy="'+(creds.push(o.password)-1)+'">انسخ</button></div></div>';
+    } else if(o.status==="pending"){
+      html+='<div class="meta">نراجعو وصل الدفع، والتسليم يبان هنا.</div>';
+    } else if(o.status==="rejected"){
+      html+='<div class="meta">كلمنا في «تواصل معنا» باش نفهمو المشكل.</div>';
+    }
+    card.innerHTML=html; list.appendChild(card);
+  });
+  list.querySelectorAll("[data-copy]").forEach(function(b){
+    b.onclick=function(){ copyVal(creds[Number(b.getAttribute("data-copy"))]); };
+  });
+}
+function openMyOrders(){
+  if(!tg || !tg.initData){ toast("افتح التطبيق من بوت تيليغرام باش تشوف طلباتك"); return; }
+  show("scr-myorders");
+  $("myOrdersList").innerHTML='<div class="empty">⏳ جاري التحميل…</div>';
+  apiFetch("/api/my-orders").then(function(d){ renderMyOrders(d.orders||[]); })
+    .catch(function(){ $("myOrdersList").innerHTML=
+      '<div class="empty">ما قدرناش نجيبو طلباتك، عاود المحاولة.</div>'; });
+}
+$("btnMyOrders").onclick=openMyOrders;
+$("btnDoneOrders").onclick=openMyOrders;
+$("btnOrdersBack").onclick=function(){ show("scr-store"); };
+
 renderStore();
 $("btnStore").onclick=function(){ show("scr-store"); };
 $("btnStore2").onclick=function(){ show("scr-store"); };

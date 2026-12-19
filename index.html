@@ -292,6 +292,9 @@ h2.title{font-size:25px;font-weight:900;text-align:center;margin:6px 0}
 <div class="toast" id="toast"></div>
 
 <script>
+/* رابط API النقاط الحقيقية (Cloudflare Worker). بدّلو برابط النشر الحقيقي؛
+   إذا ما ردش، التطبيق يبقى في وضع معاينة واضح والنقاط ما تتسجلش. */
+var API_BASE = "https://atheer-game-api.bouguerramustapha213.workers.dev";
 var GAME = [["🦑🎮💰", "ناس مديونة تلعب ألعاب أطفال والخاسر يموت", ["Squid Game", "Money Heist", "Lupin", "Wednesday"], 0, "Netflix"], ["🎹🎷🌌", "عازف جاز يموت وروحو تحوس على معنى الحياة", ["Elemental", "Soul", "Moana 2", "Inside Out 2"], 1, "Disney+"], ["🔫🏢💥", "مرتزق ينقذ ولد زعيم عصابة في بنغلاديش", ["The Old Guard", "Greyhound", "Extraction", "Air"], 2, "Netflix"], ["🕵️‍♀️🎩🇬🇧", "بنت صغيرة تحوس على يماها في لندن", ["Enola Holmes", "Tetris", "Glass Onion", "Family Switch"], 0, "Netflix"], ["🚀🦝🌌", "فريق فضائي ينقذ صاحبو الراكون", ["Loki", "Guardians of the Galaxy Vol. 3", "The Mandalorian", "Fallout"], 1, "Disney+"], ["🎮🧱🇷🇺", "رجل أعمال يحوس على حقوق لعبة في الاتحاد السوفياتي", ["Air", "Tetris", "Society of the Snow", "CODA"], 1, "Apple TV+"], ["✈️🏔️❄️", "طيارة تطيح في الثلج والركاب يقاومو للنجاة", ["Leave the World Behind", "Greyhound", "Society of the Snow", "Bird Box"], 2, "Netflix"], ["🔥💧🏙️", "بنت نار وولد ماء يتلاقاو في مدينة العناصر", ["Soul", "Elemental", "Inside Out 2", "Moana 2"], 1, "Disney+"], ["🏠🌊👁️", "عائلة غريبة تجي لدارك والدنيا تخرب برا", ["Leave the World Behind", "Stranger Things", "Severance", "The Boys"], 0, "Netflix"], ["⚔️♾️🛡️", "محاربين خالدين يخدمو في الخفاء من قرون", ["Extraction 2", "The Old Guard", "Reacher", "Slow Horses"], 1, "Netflix"], ["🚢⚓💣", "قبطان سفينة حربية في الحرب العالمية الثانية", ["Greyhound", "Air", "Tetris", "Killers of the Flower Moon"], 0, "Apple TV+"], ["👟🏀💼", "شركة أحذية تراهن على لاعب سلة شاب", ["CODA", "Air", "Ted Lasso", "The Marvelous Mrs. Maisel"], 1, "Prime Video"], ["🌑👧🖤", "بنت غريبة في مدرسة للوحوش", ["Wednesday", "Lupin", "Enola Holmes", "Family Switch"], 0, "Netflix"], ["🏦🎭🇪🇸", "عصابة بأقنعة دالي تسرق دار العملة", ["Squid Game", "Money Heist", "Lupin", "Glass Onion"], 1, "Netflix"], ["👦🚲👹", "ولد يختفي وصحابو يحوسو عليه وبنت عندها قوى غريبة", ["Dark", "Stranger Things", "Wednesday", "The Witcher"], 1, "Netflix"], ["🎩💎🇫🇷", "لص أنيق في باريس يسرق الأغنياء مستوحى من أرسين لوبين", ["Berlin", "Glass Onion", "Lupin", "Enola Holmes"], 2, "Netflix"], ["🙈🚣‍♀️👹", "الناس لازم يعصبو عينيهم برا، اللي يشوف يموت", ["Bird Box", "Leave the World Behind", "The Platform", "Damsel"], 0, "Netflix"], ["🔍🏝️💎", "محقق يحقق في قضية في جزيرة ملياردير غريب", ["Lupin", "Glass Onion", "Enola Holmes", "3 Body Problem"], 1, "Netflix"], ["⚔️🐺👹", "صياد وحوش بشعر أبيض يخدم مقابل الدراهم", ["The Witcher", "Loki", "The Mandalorian", "Avatar: The Last Airbender"], 0, "Netflix"], ["🏴‍☠️👒🌊", "قرصان جسمو مطاطي يحوس على أكبر كنز في البحر", ["One Piece", "Avatar: The Last Airbender", "Moana 2", "Guardians of the Galaxy Vol. 3"], 0, "Netflix"], ["🌊🔥💨", "ولد صغير هو الوحيد اللي يقدر يتحكم في العناصر الأربعة", ["One Piece", "The Witcher", "Avatar: The Last Airbender", "Stranger Things"], 2, "Netflix"], ["🃏🏙️🎮", "طوكيو ولات فارغة والنجاة مربوطة بألعاب ورق قاتلة", ["Squid Game", "Alice in Borderland", "All of Us Are Dead", "3 Body Problem"], 1, "Netflix"], ["🧟🏫🇰🇷", "زومبي يهجمو على مدرسة ثانوية في كوريا", ["Kingdom", "Alice in Borderland", "All of Us Are Dead", "Wednesday"], 2, "Netflix"], ["👽📡🔭", "علماء يكتشفو بلي كاين حضارة فضائية جاية للأرض", ["Dark", "3 Body Problem", "Stranger Things", "Foundation"], 1, "Netflix"], ["🐉👰🔥", "أميرة يرميوها لتنين في كهف وهي لازم تنقذ روحها", ["Damsel", "The Witcher", "Enola Holmes", "Bird Box"], 0, "Netflix"], ["🕳️🍽️🏢", "سجن عمودي، الماكلة تنزل من فوق واللي تحت يجوع", ["Squid Game", "The Platform", "Alice in Borderland", "Dark"], 1, "Netflix"], ["🧢🔪🇬🇧", "عصابة عائلية في برمنغهام بعد الحرب العالمية الأولى", ["Peaky Blinders", "Lupin", "Berlin", "Slow Horses"], 0, "Netflix"], ["🧪👨‍🏫💰", "أستاذ كيمياء مريض يولي يصنع المخدرات على جال عائلتو", ["Breaking Bad", "The Boys", "Peaky Blinders", "Ozark"], 0, "Netflix"], ["⏳🕳️🇩🇪", "قرية ألمانية صغيرة والأسرار مربوطة بالسفر عبر الزمن", ["Stranger Things", "Dark", "3 Body Problem", "Severance"], 1, "Netflix"], ["💎🏦🇪🇸", "قبل سرقة دار العملة، سرقة مجوهرات كبيرة في باريس", ["Lupin", "Money Heist", "Berlin", "Glass Onion"], 2, "Netflix"], ["🔫❄️🏢", "مرتزق يدخل سجن في الثلج باش ينقذ عائلة زعيم عصابة", ["Extraction", "The Old Guard", "Extraction 2", "Reacher"], 2, "Netflix"], ["⏰🟢👑", "إله الخداع يخدم مع منظمة تحرس خط الزمن", ["Loki", "The Mandalorian", "Doctor Strange", "Avengers: Endgame"], 0, "Disney+"], ["🤠🌌👶", "صياد جوائز في الفضاء يحمي طفل أخضر صغير", ["The Mandalorian", "Loki", "Guardians of the Galaxy Vol. 3", "Fallout"], 0, "Disney+"], ["😀😰🧠", "مشاعر بنت مراهقة، والقلق يولي هو اللي يسوق", ["Soul", "Elemental", "Inside Out 2", "Encanto"], 2, "Disney+"], ["🌊⛵🏝️", "بنت تبحر بعيد على جزيرتها باش تنقذ شعبها", ["Moana 2", "Encanto", "Frozen", "Elemental"], 0, "Disney+"], ["🎸💀🇲🇽", "ولد يحب الموسيقى ويدخل لعالم الموتى في المكسيك", ["Encanto", "Coco", "Soul", "Moana 2"], 1, "Disney+"], ["🏠✨🇨🇴", "عائلة كل واحد عندو قوة سحرية، غير بنت وحدة بلا قوة", ["Frozen", "Moana 2", "Coco", "Encanto"], 3, "Disney+"], ["❄️👸⛄", "ملكة عندها قوة الثلج وأختها تحوس عليها", ["Frozen", "Encanto", "Moana 2", "Inside Out 2"], 0, "Disney+"], ["🤠🚀🧸", "الألعاب تعيش وتتحرك كي يغيب صاحبها على الدار", ["Inside Out 2", "Toy Story", "Coco", "Elemental"], 1, "Disney+"], ["🦸⏳💎", "الأبطال يرجعو بالزمن باش يصلحو واش دار ثانوس", ["Black Panther", "Guardians of the Galaxy Vol. 3", "Avengers: Endgame", "Loki"], 2, "Disney+"], ["🔴🟡⚔️", "بطل يهدر بزاف يتعاون مع بطل عندو مخالب", ["Deadpool & Wolverine", "Avengers: Endgame", "The Boys", "Guardians of the Galaxy Vol. 3"], 0, "Disney+"], ["🐆👑🌍", "ملك واكاندا يحمي بلادو المتطورة المخبية على العالم", ["Avengers: Endgame", "Black Panther", "Loki", "The Mandalorian"], 1, "Disney+"], ["👨‍🍳🍝🔥", "شيف عالمي يرجع يدير مطعم عائلتو في شيكاغو", ["The Bear", "Ted Lasso", "Slow Horses", "Shogun"], 0, "Disney+"], ["⚔️🇯🇵🚢", "بحار إنجليزي يوصل لليابان ويدخل في صراع الساموراي", ["The Witcher", "Shogun", "Loki", "Foundation"], 1, "Disney+"], ["☢️🏜️🤠", "بنت تخرج من ملجأ نووي وتحوس على باباها في الخارج", ["The Boys", "Fallout", "Reacher", "Silo"], 1, "Prime Video"], ["🦸💥🩸", "أبطال خارقين فاسدين وفريق عادي يحاول يفضحهم", ["Invincible", "The Boys", "Deadpool & Wolverine", "Fallout"], 1, "Prime Video"], ["💪🔍🇺🇸", "جندي سابق ضخم يدور في أمريكا ويحل القضايا وحدو", ["Reacher", "Extraction", "Road House", "The Boys"], 0, "Prime Video"], ["💍🧝🌋", "قصة خواتم القوة قبل أحداث سيد الخواتم بآلاف السنين", ["The Witcher", "Foundation", "The Rings of Power", "Avatar: The Last Airbender"], 2, "Prime Video"], ["🦸‍♂️🩸👨", "ولد بطل خارق يكتشف سر خطير على باباه", ["The Boys", "Invincible", "Loki", "Fallout"], 1, "Prime Video"], ["👽⏳🔫", "جنود من المستقبل يجندو ناس اليوم باش يحاربو فضائيين", ["Fallout", "The Tomorrow War", "3 Body Problem", "Extraction 2"], 1, "Prime Video"], ["🥊🍹🏝️", "مقاتل سابق يولي حارس بار في جزر فلوريدا", ["Road House", "Reacher", "Extraction", "Air"], 0, "Prime Video"], ["🧠🏢🔀", "موظفين يفصلو ذاكرة الخدمة على ذاكرة حياتهم برا", ["Silo", "Severance", "Dark", "Slow Horses"], 1, "Apple TV+"], ["⚽🇺🇸🇬🇧", "مدرب كرة قدم أمريكي يدرب فريق إنجليزي وهو ما يعرفش الكرة", ["Ted Lasso", "The Bear", "Air", "Slow Horses"], 0, "Apple TV+"], ["🕵️🐌🇬🇧", "جواسيس مهمشين في مكتب صغير بصح يلقاو روحهم في قضايا كبيرة", ["Slow Horses", "Lupin", "Severance", "Peaky Blinders"], 0, "Apple TV+"], ["🏢⬇️☠️", "الناس عايشة تحت الأرض وممنوع عليهم يخرجو للسطح", ["Severance", "Silo", "Fallout", "Foundation"], 1, "Apple TV+"], ["🌌📚👑", "عالم رياضيات يتنبأ بسقوط إمبراطورية المجرة", ["Foundation", "3 Body Problem", "For All Mankind", "Silo"], 0, "Apple TV+"], ["🚀🌕🇺🇸", "تاريخ بديل: السوفيات وصلو للقمر قبل الأمريكان", ["For All Mankind", "Masters of the Air", "Foundation", "Tetris"], 0, "Apple TV+"], ["✈️💣🇺🇸", "طيارين أمريكان في الحرب العالمية الثانية فوق أوروبا", ["Greyhound", "Masters of the Air", "Air", "For All Mankind"], 1, "Apple TV+"], ["🎣👧🎤", "بنت تسمع في عائلة كلها صم، وتحب تولي مغنية", ["CODA", "Soul", "Ted Lasso", "Elemental"], 0, "Apple TV+"], ["🛢️🇺🇸🔍", "جرائم قتل على جال النفط ضد السكان الأصليين في أمريكا", ["Killers of the Flower Moon", "Society of the Snow", "Greyhound", "Breaking Bad"], 0, "Apple TV+"], ["📚👀🔪❤️", "واحد يخدم في مكتبة ويتعلّق ببنات ويولي يراقبهم ويقتل على جال الحب", ["Dexter", "Hannibal", "The Fall", "You"], 3, "Netflix"], ["💵🏞️👨‍👩‍👧‍👦🔫", "محاسب يغسل دراهم الكارتل وينقل عايلتو لبلاصة هادية حدا بحيرة", ["Breaking Bad", "Ozark", "Better Call Saul", "Peaky Blinders"], 1, "Netflix"], ["🇨🇴💊👮✈️", "حكاية صعود بارون كوكايين في كولومبيا والبوليسية تجري موراه", ["Narcos", "Queen of the South", "Sicario", "El Chapo"], 0, "Netflix"], ["🏢🎙️🔍🩸", "ثلاثة جيران مهووسين بالبودكاست يحققو في جريمة قتل في عمارتهم", ["Death in Paradise", "Only Murders in the Building", "Knives Out", "The Afterparty"], 1, "Disney+"], ["🎓💸🔪❤️", "تلاميذ في مدرسة غالية تاع الأغنياء، أسرار وقتل وعلاقات معقدة", ["Elite", "Riverdale", "Euphoria", "Gossip Girl"], 0, "Netflix"], ["📞🌙🕵️💥", "عميل صغير يخدم في الليل يجاوب على تيليفون طوارئ ما يرنش حتى نهار يتقلب كلش", ["The Recruit", "The Night Agent", "Designated Survivor", "Bodyguard"], 1, "Netflix"], ["🧟🌍🔫🏚️", "ناس تحاول تعيش بعد ما الموتى ولو يمشيو وياكلو الحيين", ["World War Z", "The Walking Dead", "The Last of Us", "Z Nation"], 1, "Netflix"], ["🕵️‍♀️🇮🇷💻⚠️", "جاسوسة تدخل لعاصمة إيران في مهمة سرية وكل خطوة تقدر تكشفها", ["Fauda", "Homeland", "The Bureau", "Tehran"], 3, "Apple TV+"], ["⛓️🔓🗺️👬", "مهندس يدخل الحبس بالعاني باش يهرب خوه المحكوم بالإعدام", ["Oz", "Prison Break", "Wentworth", "Escape at Dannemora"], 1, "Netflix"], ["🥋👊🏆👦", "زوج خصوم قدام تاع كاراتي يرجعو يتنافسو بعد سنين ويدربو جيل جديد", ["Cobra Kai", "The Karate Kid", "Warrior", "Into the Badlands"], 0, "Netflix"], ["👗💃💌🏰", "عائلات أرستقراطية في لندن قديمة، حفلات راقصة وفضائح وحب", ["The Great", "Bridgerton", "Pride and Prejudice", "Downton Abbey"], 1, "Netflix"], ["♟️👩‍🦰🏆💊", "بنت يتيمة تولي عبقرية في الشطرنج وتتحدى الكبار وهي مدمنة على الحبوب", ["The Queen's Gambit", "Searching for Bobby Fischer", "Pawn Sacrifice", "The Hustler"], 0, "Netflix"], ["🔪🏠🚓😱", "قاتل متسلسل حقيقي كان يصيد ضحاياه ويخبيهم في دارو والبوليسية غفلت عليه", ["American Murder", "Night Stalker", "The Ted Bundy Tapes", "Dahmer"], 3, "Netflix"], ["☂️🦸👨‍👧‍👦🌍", "خوات متبنين عندهم قوى خارقة يتلمو باش يوقفو نهاية العالم", ["The Umbrella Academy", "The Boys", "Doom Patrol", "Titans"], 0, "Netflix"], ["🏫💬❤️😳", "تلميذ خجول أمو معالجة جنسية يبدا يعطي نصائح لصحابو في الليسي", ["Heartbreak High", "Euphoria", "Sex Education", "Never Have I Ever"], 2, "Netflix"], ["🌈🏫💛🍂", "زوج تلاميذ في مدرسة بريطانية يطيحو في حب بعض بشوية وببراءة", ["Love, Victor", "Young Royals", "First Kill", "Heartstopper"], 3, "Netflix"], ["🏝️🗺️💰🚤", "شباب فقراء في جزيرة ساحلية يدورو على كنز ذهب مفقود", ["Surviving Summer", "The Summer I Turned Pretty", "Outer Banks", "One of Us Is Lying"], 2, "Netflix"], ["👩‍👧🏡🤫💄", "أم شابة عندها ماضي مظلم تنقل مع بنتها المراهقة لمدينة جديدة", ["Gilmore Girls", "Firefly Lane", "Sweet Magnolias", "Ginny & Georgia"], 3, "Netflix"], ["⚖️🚗🕶️📁", "محامي يخدم من الكرهبة تاعو ويدافع على متهمين في قضايا صعيبة", ["Suits", "Better Call Saul", "The Good Wife", "The Lincoln Lawyer"], 3, "Netflix"], ["✈️⏳😲👨‍👩‍👧", "طيارة تختفي خمس سنين وترجع والركاب ما كبروش حتى نهار", ["The OA", "Manifest", "Travelers", "Lost"], 1, "Netflix"], ["🏔️🏥❤️🌲", "ممرضة تهرب من ماضيها لمدينة صغيرة في الجبال وتلقى الحب والهدوء", ["Hart of Dixie", "Sweet Magnolias", "Virgin River", "Chesapeake Shores"], 2, "Netflix"], ["🇫🇷👠📱🥐", "أمريكية تروح تخدم في التسويق في باريس وتتصادم مع الثقافة الفرنسية", ["Younger", "The Bold Type", "Sex and the City", "Emily in Paris"], 3, "Netflix"], ["💸👗🗽🤥", "بنت تدعي بلي وريثة غنية وتخدع أغنياء نيويورك حتى تطيح", ["Inventing Anna", "The Dropout", "WeCrashed", "Bad Vegan"], 0, "Netflix"], ["👑🇬🇧🏰👸", "حكاية ملكة بريطانيا من شبابها وكيفاش الحكم يبدل حياتها وعايلتها", ["Victoria", "The Tudors", "The Crown", "Downton Abbey"], 2, "Netflix"], ["🏛️♟️🕴️🤫", "سياسي ماكر ومرتو يخططو باش يوصلو للسلطة في واشنطن بلا رحمة", ["Scandal", "Madam Secretary", "The West Wing", "House of Cards"], 3, "Netflix"], ["🟠⛓️👩‍🦰🏢", "بنت من طبقة مرفهة تدخل حبس النساء على جال غلطة قديمة مع حبيبتها", ["Wentworth", "Vis a vis", "Bad Girls", "Orange Is the New Black"], 3, "Netflix"], ["📱🪞🤖😨", "كل حلقة حكاية وحدها على التكنولوجيا وكيفاش تقدر تدمر الإنسان", ["Electric Dreams", "Love, Death & Robots", "Inside No. 9", "Black Mirror"], 3, "Netflix"], ["🕵️🎙️🔪🧠", "زوج عملاء يقابلو قتلة متسلسلين في الحبس باش يفهمو عقلية المجرم", ["True Detective", "Criminal Minds", "Mindhunter", "Manhunt"], 2, "Netflix"], ["🎂🔁💀🪆", "بنت تموت وترجع تعيش نفس الليلة تاع عيد ميلادها مرة على مرة", ["Palm Springs", "Upload", "Groundhog Day", "Russian Doll"], 3, "Netflix"], ["👩‍❤️‍👩🚗🤫😢", "أرملة غاضبة تصاحب بنت عندها سر كبير على موت راجلها", ["Big Little Lies", "Why Women Kill", "Good Girls", "Dead to Me"], 3, "Netflix"], ["😢🐶📰💔", "راجل ماتت مرتو يولي يقول ويدير واش يحب بلا ما يهمو حتى واحد", ["After Life", "Derek", "Fleabag", "Extras"], 0, "Netflix"], ["🏪🇰🇷👨‍👩‍👧🍁", "عائلة كورية مهاجرة تسير حانوت صغير في كندا وتصرا لهم مواقف تضحك", ["Superstore", "Kim's Convenience", "Corner Gas", "Fresh Off the Boat"], 1, "Netflix"], ["💸🏨👨‍👩‍👧‍👦😂", "عائلة غنية تخسر كلش وتروح تعيش في موتيل في قرية صغيرة", ["Parks and Recreation", "Modern Family", "Arrested Development", "Schitt's Creek"], 3, "Netflix"], ["😇🌈🤫🍦", "بنت تموت وتلقى روحها في الجنة بالغلط وتحاول تخبي بلي ما تستاهلش", ["Ghosts", "Miracle Workers", "The Good Place", "Forever"], 2, "Netflix"], ["👮😂🏢🚓", "محققين في مركز شرطة يخدمو ويضحكو مع كابتن جدي بزاف", ["Parks and Recreation", "Brooklyn Nine-Nine", "The Rookie", "Castle"], 1, "Netflix"], ["☕👫🛋️🗽", "ستة صحاب يعيشو في نيويورك، قهوة وحب وضحك في كل حلقة", ["How I Met Your Mother", "The Big Bang Theory", "Friends", "New Girl"], 2, "Netflix"], ["🏢📄🎥😂", "موظفين في شركة ورق وكاميرا تصورهم كيما وثائقي ومديرهم مهبول", ["Parks and Recreation", "The Office", "30 Rock", "Superstore"], 1, "Prime Video"], ["🧪👴👦🛸", "عالم عجوز سكران يجر حفيدو في مغامرات خطيرة بين العوالم والأبعاد", ["Solar Opposites", "Final Space", "Rick and Morty", "Futurama"], 2, "Netflix"], ["🐴🍺📺😞", "حصان كان نجم تلفزيون، دابا مكتئب وسكران ويدور على معنى لحياتو", ["Tuca & Bertie", "Big Mouth", "F Is for Family", "BoJack Horseman"], 3, "Netflix"], ["⚙️✨👭💥", "زوج خواتات يتفرقو بين مدينة غنية فوق ومدينة فقيرة تحت في عالم سحري وتكنولوجي", ["Arcane", "Blue Eye Samurai", "Dota: Dragon's Blood", "The Legend of Vox Machina"], 0, "Netflix"], ["🤖🌃🦾💊", "ولد فقير في مدينة مستقبلية يركب أعضاء آلية ويولي مرتزق باش يعيش", ["Akira", "Ghost in the Shell: SAC_2045", "Cyberpunk: Edgerunners", "Cowboy Bebop"], 2, "Netflix"], ["🧛⚔️🏰🩸", "صياد وحوش يحارب أمير مصاصي الدماء وجيش الوحوش تاعو", ["Castlevania", "Blood of Zeus", "Hellsing", "Devil May Cry"], 0, "Netflix"], ["😴👑🌙✨", "ملك الأحلام يتحبس سنين وكي يهرب يلقى مملكتو تخربت", ["American Gods", "Good Omens", "Locke & Key", "The Sandman"], 3, "Netflix"], ["🦌👦🌲🍬", "ولد صغير عندو قرون غزال يسافر في عالم دمرتو جائحة مع راجل قاسي", ["Warrior Nun", "The Last of Us", "See", "Sweet Tooth"], 3, "Netflix"], ["☀️🌑🗺️✨", "بنت يتيمة تكتشف قوة نور نادرة تقدر تنحي الظلمة لي قسمت بلادها", ["Fate: The Winx Saga", "The Witcher", "Shadow and Bone", "Cursed"], 2, "Netflix"], ["🐉👑⚔️❄️", "عائلات نبيلة تتقاتل على عرش حديدي والتنانين راجعة والشتا جاي", ["House of the Dragon", "Game of Thrones", "The Witcher", "Vikings"], 1, "Netflix"], ["☢️🏭💥🇺🇦", "مفاعل نووي ينفجر والعلماء يحاولو يخفيو الكارثة على الناس", ["Dark", "The Crown", "Breaking Bad", "Chernobyl"], 3, "Netflix"], ["🍄🧟‍♂️👧🚶", "راجل قاسي يسافر مع بنت صغيرة في عالم دمّرو فطر يقتل البشر", ["The Walking Dead", "Fallout", "The Last of Us", "The Rain"], 2, "Netflix"], ["⚖️📞💼🌵", "محامي صغير يتحوّل بشوية لمحامي العصابات والمجرمين", ["Peaky Blinders", "Better Call Saul", "Ozark", "Narcos"], 1, "Netflix"], ["🇮🇹🔫🧠🍝", "زعيم مافيا يروح عند طبيبة نفسية ويحكيلها على قلقو وعائلتو", ["Boardwalk Empire", "The Wire", "Mad Men", "The Sopranos"], 3, "Netflix"], ["🕵️‍♂️🌲🔍🌀", "زوج محققين يطاردو قاتل غامض في طقوس غريبة على سنين", ["Mindhunter", "True Detective", "Broadchurch", "Mare of Easttown"], 1, "Netflix"], ["🏜️🪱🌌👑", "شاب يسافر لكوكب صحراوي فيه ديدان عملاقة ومادة غالية بزاف", ["Star Wars: A New Hope", "Avatar", "Dune", "Mad Max: Fury Road"], 2, "Netflix"], ["🤵‍♂️🌹🔫🇮🇹", "عائلة مافيا كبيرة والابن الصغير يلقى روحو مجبور يدخل في الخدمة", ["Goodfellas", "Scarface", "Casino", "The Godfather"], 3, "Prime Video"], ["🍔🔫💼🕺", "قصص قتلة مأجورين وملاكم وحقيبة غامضة تتخلط في بعضها", ["Fight Club", "Snatch", "Pulp Fiction", "Reservoir Dogs"], 2, "Prime Video"], ["🦋🕵️‍♀️🔪🧠", "محققة شابة تطلب مساعدة قاتل ذكي مسجون باش تلقى قاتل آخر", ["Prisoners", "Se7en", "The Silence of the Lambs", "Zodiac"], 2, "Prime Video"], ["🎹💃🌃✨", "ممثلة طموحة وعازف جاز يتلاقاو في مدينة الأحلام ويحبو بعضاهم", ["Mamma Mia!", "Whiplash", "The Greatest Showman", "La La Land"], 3, "Netflix"], ["🏨🛎️🎩🖼️", "مدير فندق أنيق وخادمو الصغير يتورطو في سرقة لوحة وجريمة قتل", ["The French Dispatch", "Amélie", "Knives Out", "The Grand Budapest Hotel"], 3, "Disney+"], ["🏠🪜💸🌧️", "عائلة فقيرة تدخل بشوية تخدم عند عائلة غنية وتخبي سر كبير", ["Parasite", "Shoplifters", "Burning", "Oldboy"], 0, "Netflix"], ["👩‍❤️‍👨🔍📺❓", "مرا تختفي في عيد زواجها وراجلها يولي هو المتهم الأول قدام الإعلام", ["Shutter Island", "The Invisible Guest", "The Girl on the Train", "Gone Girl"], 3, "Netflix"], ["🏝️🧠🌧️🔍", "محقق يروح لجزيرة فيها مستشفى مجانين باش يحقق في اختفاء مريضة", ["Shutter Island", "Inception", "Memento", "The Prestige"], 0, "Prime Video"], ["🎮🌴🦏👦", "ربعة مراهقين يدخلو داخل لعبة فيديو ويولّيو شخصيات في الغابة", ["Ready Player One", "Free Guy", "The Jungle Book", "Jumanji: Welcome to the Jungle"], 3, "Netflix"], ["💭🌀🏙️😴", "لص يدخل لأحلام الناس باش يزرع فكرة في عقل واحد", ["Inception", "Interstellar", "Tenet", "The Matrix"], 0, "Netflix"], ["🚀🪐⏳🌽", "رواد فضاء يسافرو عبر ثقب دودي باش يلقاو كوكب جديد للبشر", ["Arrival", "Gravity", "Interstellar", "The Martian"], 2, "Prime Video"], ["🦇🌃🃏💥", "بطل لابس أسود يواجه مجرم فوضوي حاب يدمّر المدينة أخلاقياً", ["Batman Begins", "Man of Steel", "The Dark Knight", "Joker"], 2, "Netflix"], ["🚢🧊❤️🌊", "حب بين غنية وفقير فوق سفينة عملاقة تصطدم بجبل جليد", ["The Notebook", "Romeo + Juliet", "Titanic", "Pearl Harbor"], 2, "Disney+"], ["🌿💙🦋🏹", "جندي يدخل بجسم أزرق عند قبيلة في كوكب غريب ويتعلم يعيش كيفهم", ["Dune", "John Carter", "Valerian and the City of a Thousand Planets", "Avatar"], 3, "Disney+"], ["🤡🎭🌃💔", "كوميدي فاشل ومريض نفسياً يتحوّل لرمز فوضى في المدينة", ["Taxi Driver", "Joker", "The King of Comedy", "Nightcrawler"], 1, "Netflix"], ["🕷️🌀🦹‍♂️🏠", "بطل عنكبوتي يفتح باب العوالم ويتلاقى مع نسخ أخرى من روحو", ["Doctor Strange", "Spider-Man: Far From Home", "Venom", "Spider-Man: No Way Home"], 3, "Netflix"], ["🔫🐶🗼⚔️", "قاتل محترف يحارب مجلس قتلة عالمي باش يربح حريتو أخيراً", ["John Wick: Chapter 3 – Parabellum", "Nobody", "Extraction", "John Wick: Chapter 4"], 3, "Prime Video"], ["✈️🕶️🚀💨", "طيار مخضرم يدرّب شباب على مهمة مستحيلة بطيارات حربية", ["Top Gun", "Mission: Impossible – Fallout", "Fighter", "Top Gun: Maverick"], 3, "Prime Video"], ["🎀👱‍♀️🏠💖", "دمية مشهورة تخرج من عالمها الوردي للعالم الحقيقي وتتصدم", ["Barbie", "Legally Blonde", "The Lego Movie", "Enchanted"], 0, "Netflix"], ["💣🔬🎩🔥", "عالم يقود مشروع صناعة أول قنبلة ذرية ويندم على النتيجة", ["Oppenheimer", "A Beautiful Mind", "The Imitation Game", "Dunkirk"], 0, "Prime Video"], ["🍄🔧👨‍🔧🐢", "سبّاكين خوات يدخلو عالم فطر باش ينقذو مملكة من سلحفاة شريرة", ["Pokémon Detective Pikachu", "The Angry Birds Movie", "The Super Mario Bros. Movie", "Sonic the Hedgehog"], 2, "Netflix"], ["🍌💛😈👦", "مخلوقات صفرا صغار يعاونو شرير صغير في السن باش يولي زعيم", ["Despicable Me", "Minions", "The Boss Baby", "Minions: The Rise of Gru"], 3, "Netflix"], ["🐼🥋🍜🐉", "باندا مقاتل يواجه شريرة تقدر تستدعي أشرار الماضي", ["Kung Fu Panda 3", "Kung Fu Panda 4", "Kung Fu Panda 2", "The Bad Guys"], 1, "Netflix"], ["🏜️🪱⚔️👑", "الشاب الصحراوي يتعلّم ركوب الديدان ويقود ثورة ضد الإمبراطورية", ["Dune", "Star Wars: The Empire Strikes Back", "Dune: Part Two", "Avatar: The Way of Water"], 2, "Netflix"], ["🍫🎩✨🏭", "شاب فقير يحلم يفتح محل شوكولاطة سحري في مدينة قاسية", ["Paddington", "Mary Poppins Returns", "Wonka", "Charlie and the Chocolate Factory"], 2, "Netflix"], ["🏍️🏜️🔥🦾", "بنت صغيرة تتخطف من قبيلة نسائية وتكبر في عالم صحراوي وحشي", ["Alita: Battle Angel", "Mortal Engines", "Furiosa: A Mad Max Saga", "Mad Max: Fury Road"], 2, "Prime Video"], ["🦍🌿👑🏹", "قرد صغير يسافر مع بشرية ويتحدى ملك قردة ظالم", ["Kingdom of the Planet of the Apes", "War for the Planet of the Apes", "Dawn of the Planet of the Apes", "Rise of the Planet of the Apes"], 0, "Disney+"], ["💛👨‍👧‍👧🦹‍♂️🍌", "شرير سابق وعائلتو يهربو من عدو قديم ويختباو في حي جديد", ["The Secret Life of Pets", "Despicable Me 3", "Minions: The Rise of Gru", "Despicable Me 4"], 3, "Netflix"], ["🐺🩸👧🚗", "مقاتل عجوز بمخالب حديدية يحمي بنت صغيرة تشبهلو بزاف", ["X-Men: Days of Future Past", "Deadpool", "The Wolverine", "Logan"], 3, "Disney+"], ["🦇🌧️🔍❓", "محقق مقنّع شاب يطارد قاتل يخلّي ألغاز في مدينة فاسدة", ["Se7en", "The Batman", "The Dark Knight Rises", "Batman v Superman: Dawn of Justice"], 1, "Netflix"], ["🌀🧙‍♂️👧🔮", "ساحر يسافر بين عوالم متوازية مع بنت تقدر تفتح أبواب بيناتهم", ["Thor: Ragnarok", "Ant-Man and the Wasp: Quantumania", "Doctor Strange", "Doctor Strange in the Multiverse of Madness"], 3, "Disney+"], ["⚡🔨❤️🌈", "إله الرعد يرجع يحارب قاتل آلهة مع حبيبتو القديمة المريضة", ["Thor: Love and Thunder", "Thor: The Dark World", "Thor: Ragnarok", "Guardians of the Galaxy Vol. 3"], 0, "Disney+"], ["🕷️🖤👩‍🦰💥", "جاسوسة تواجه ماضيها وعائلتها المزيفة وشبكة قتلة نساء", ["Wonder Woman", "Atomic Blonde", "Black Widow", "Captain Marvel"], 2, "Disney+"], ["🥋💍🔟🐉", "مقاتل شاب يواجه باه الخالد صاحب عشر حلقات سحرية", ["Mulan", "Crouching Tiger, Hidden Dragon", "Doctor Strange", "Shang-Chi and the Legend of the Ten Rings"], 3, "Disney+"], ["🚀🦝🌌💎", "مجموعة غريبة من الفضاء تتحالف باش تحمي حجر قوي من شرير", ["Avengers: Age of Ultron", "Guardians of the Galaxy", "Thor: Ragnarok", "Guardians of the Galaxy Vol. 2"], 1, "Disney+"], ["🦾❤️🔩💥", "ملياردير يصنع بدلة حديدية طايرة بعد ما يتخطف في الصحرا", ["Captain America: The First Avenger", "The Incredible Hulk", "Iron Man", "Ant-Man"], 2, "Disney+"], ["🛡️🦾⚔️👥", "الأبطال الخارقين ينقسمو زوج فرق على قانون يقيّد خدمتهم", ["Avengers: Endgame", "Avengers: Infinity War", "Black Panther", "Captain America: Civil War"], 3, "Disney+"], ["🧙‍♂️🌀🙌⏳", "جرّاح مغرور يخسر يديه ويتعلّم السحر باش يصلّح روحو", ["Iron Man", "Thor", "The Sorcerer's Apprentice", "Doctor Strange"], 3, "Disney+"], ["✨🌟🙏", "بنت صغيرة تتمنى على نجمة باش تتحرر أمنيات الناس من ملك شرير", ["Encanto", "Moana", "Frozen", "Wish"], 3, "Disney+"], ["🧜‍♀️🌊🎤", "حورية بحر تحب أمير وتخسر صوتها باش تولي بشر", ["Brave", "Moana", "The Little Mermaid", "Luca"], 2, "Disney+"], ["🧞‍♂️🪔🏜️", "شاب فقير يلقى مصباح سحري ويولي أمير باش يتزوج الأميرة", ["Hercules", "Mulan", "Aladdin", "Tarzan"], 2, "Disney+"], ["🦁👑🌅", "شبل يهرب بعد موت باباه ويرجع يطالب بالعرش", ["Madagascar", "The Jungle Book", "Zootopia", "The Lion King"], 3, "Disney+"], ["🌹🏰📚", "بنت تحب القراءة تعيش عند وحش في قصر مسحور", ["Cinderella", "Tangled", "The Princess and the Frog", "Beauty and the Beast"], 3, "Disney+"], ["⚔️🐉👧", "بنت تتنكر كراجل وتروح للحرب في بلاصة باباها", ["Moana", "Brave", "Mulan", "Pocahontas"], 2, "Disney+"], ["🐉💎🌏", "محاربة تدور على تنين باش توحد ممالك مقسومة", ["The Croods", "Brave", "Encanto", "Raya and the Last Dragon"], 3, "Disney+"], ["🛵🌊🐟", "ولد وحش بحر يخرج للبر ويحلم بدراجة نارية صغيرة", ["Soul", "Coco", "Luca", "Finding Nemo"], 2, "Disney+"], ["🐼🔴👧", "بنت مراهقة كل ما تتعصب تولي باندا حمراء كبيرة", ["Elemental", "Turning Red", "Inside Out", "Soul"], 1, "Disney+"], ["🚀👨‍🚀🤖", "رائد فضاء يحاول يرجع لدارو ويضيع سنين في كل رحلة", ["Lightyear", "WALL-E", "Monsters, Inc.", "Toy Story"], 0, "Disney+"], ["🐰🦊🚔", "أرنبة شرطية تتعاون مع ثعلب نصاب في مدينة حيوانات", ["The Secret Life of Pets", "Sing", "Madagascar", "Zootopia"], 3, "Disney+"], ["🐠💙🌊", "سمكة تنسى بزاف تدور على والديها في المحيط", ["Shark Tale", "Happy Feet", "Finding Dory", "Finding Nemo"], 2, "Disney+"], ["🏎️🏁👴", "سيارة سباق قديمة تحاول تربح جيل جديد أسرع منها", ["Cars 3", "Turbo", "Planes", "Speed Racer"], 0, "Disney+"], ["🦸‍♀️👶💥", "عائلة أبطال خارقين والأم تولي هي النجمة والبيبي عندو قوى", ["Megamind", "The Incredibles", "Incredibles 2", "Big Hero 6"], 2, "Disney+"], ["🎮🌐🕹️", "شخصية لعبة فيديو تدخل للإنترنت باش تصلح لعبة صاحبتها", ["Pixels", "Wreck-It Ralph", "Tron: Legacy", "Ralph Breaks the Internet"], 3, "Disney+"], ["🧙‍♂️🦄🚐", "زوج خواتة يحوسو على سحر باش يشوفو باباهم نهار واحد", ["Coco", "Monsters University", "Onward", "Soul"], 2, "Disney+"], ["❄️👸🌊", "زوج خواتات يروحو لغابة مسحورة باش يعرفو سر قوة الثلج", ["Frozen II", "Frozen", "Brave", "Tangled"], 0, "Disney+"], ["🧚‍♀️🖤👑", "جنية شريرة تلعن أميرة صغيرة وتربيها من بعيد", ["Alice in Wonderland", "Snow White and the Huntsman", "Maleficent", "Cinderella"], 2, "Disney+"], ["🐶🖤🤍", "مصممة أزياء مجنونة تحوس على جلد كلاب مرقطة", ["101 Dalmatians", "The Devil Wears Prada", "Joker", "Cruella"], 3, "Disney+"], ["🚢🌴🗺️", "قبطان قارب وباحثة يدورو على شجرة تشفي في الأمازون", ["National Treasure", "Jungle Cruise", "Jumanji: Welcome to the Jungle", "The Lost City"], 1, "Disney+"], ["🎮🕶️🏙️", "موظف بنك يكتشف بلي عايش داخل لعبة فيديو", ["Tron: Legacy", "Free Guy", "Ready Player One", "Pixels"], 1, "Disney+"], ["🚢🔍🇪🇬", "محقق يحقق في جريمة قتل على باخرة في مصر", ["Knives Out", "Glass Onion", "Murder on the Orient Express", "Death on the Nile"], 3, "Disney+"], ["🎪🎤🌟", "رجل يبني سيرك كبير بالناس المختلفين ويولي مشهور", ["Moulin Rouge!", "The Greatest Showman", "Chicago", "La La Land"], 1, "Disney+"], ["🎤👑🎸", "قصة فرقة روك ومغنيها الأسطوري حتى حفلة تاريخية", ["A Star Is Born", "Yesterday", "Bohemian Rhapsody", "Rocketman"], 2, "Disney+"], ["🌊💙👽", "عائلة زرقاء تهرب لقبيلة البحر من بشر راجعين ينتقمو", ["Dune", "Aquaman", "Avatar: The Way of Water", "Avatar"], 2, "Disney+"], ["🏴‍☠️⚓💀", "قرصان غريب يعاون حداد ينقذ بنت من لعنة ذهب", ["Treasure Island", "Pirates of the Caribbean: The Curse of the Black Pearl", "The Sea Beast", "Master and Commander: The Far Side of the World"], 1, "Disney+"], ["🌌⚔️🤖", "بنت جامعة خردة تلقى روبوت فيه خريطة لبطل مختفي", ["Dune", "Star Wars: The Last Jedi", "Star Trek", "Star Wars: The Force Awakens"], 3, "Disney+"], ["🌌💥📡", "فرقة متمردين تسرق مخططات سلاح يدمر كواكب", ["The Mandalorian", "Rogue One: A Star Wars Story", "Solo: A Star Wars Story", "Star Wars: A New Hope"], 1, "Disney+"], ["🕵️‍♂️🌌🔥", "لص يولي جاسوس للمتمردين ضد إمبراطورية ظالمة", ["Andor", "The Mandalorian", "The Book of Boba Fett", "Skeleton Crew"], 0, "Disney+"], ["⚔️🌌🧡", "محاربة سابقة تحوس على جنرال شرير راجع من المنفى", ["The Acolyte", "The Mandalorian", "Ahsoka", "Skeleton Crew"], 2, "Disney+"], ["🌌🏜️⚔️", "معلم عجوز مختفي يحمي طفل ويهرب من صيادين الإمبراطورية", ["Skeleton Crew", "The Mandalorian", "The Acolyte", "Obi-Wan Kenobi"], 3, "Disney+"], ["📺🔴🏡", "بطلة تعيش في مسلسلات قديمة داخل بلدة مسيطر عليها", ["What If...?", "Agatha All Along", "WandaVision", "Loki"], 2, "Disney+"], ["🏹🎄🎯", "رامي سهام يعلم بنت شابة في نيويورك قبل الكريسماس", ["Hawkeye", "Loki", "Echo", "Daredevil"], 0, "Disney+"], ["🌙🌑🇪🇬", "رجل عندو شخصيات متعددة ويخدم عند إله القمر المصري", ["Loki", "Moon Knight", "Daredevil", "The Punisher"], 1, "Disney+"], ["⚡🦸‍♀️🕌", "مراهقة مسلمة في أمريكا تكتشف قوى من سوار قديم", ["Echo", "Ironheart", "Ms. Marvel", "Loki"], 2, "Disney+"], ["💚⚖️🦸‍♀️", "محامية تولي خضراء وقوية وتدافع على أبطال خارقين", ["She-Hulk: Attorney at Law", "Daredevil", "Jessica Jones", "Luke Cage"], 0, "Disney+"], ["🦅🦾🛡️", "زوج أبطال يتصارعو على شكون يحمل درع البطل الراحل", ["Echo", "What If...?", "The Falcon and the Winter Soldier", "Loki"], 2, "Disney+"], ["⚡🌊🏛️", "ولد يكتشف بلي باباه إله بحر ويروح معسكر أنصاف آلهة", ["The Chronicles of Narnia: The Lion, the Witch and the Wardrobe", "Artemis Fowl", "Harry Potter and the Sorcerer's Stone", "Percy Jackson and the Olympians"], 3, "Disney+"], ["🏫🍎😂", "معلمين في مدرسة ابتدائية فقيرة يحاولو يعاونو التلاميذ", ["Abbott Elementary", "Brooklyn Nine-Nine", "The Office", "Parks and Recreation"], 0, "Disney+"], ["🍩💛🏠", "عائلة صفراء مجنونة عايشة في مدينة صغيرة من سنين", ["South Park", "The Simpsons", "Family Guy", "Bob's Burgers"], 1, "Disney+"], ["🐜⚛️🌌", "بطل يصغر بزاف ويضيع مع عائلتو في عالم كمومي", ["Doctor Strange", "Guardians of the Galaxy Vol. 3", "Ant-Man and the Wasp: Quantumania", "Ant-Man"], 2, "Disney+"], ["🌟🦸‍♀️🐱", "ثلاث بطلات يتبدلو بلايصهم كل ما يستعملو قواهم", ["Birds of Prey", "Black Widow", "The Marvels", "Wonder Woman"], 2, "Disney+"], ["🌍✨👽", "أبطال خالدين عاشو آلاف السنين مخفيين بين البشر", ["Eternals", "Black Panther", "Avengers: Endgame", "Shang-Chi and the Legend of the Ten Rings"], 0, "Disney+"], ["✈️🌟💥", "طيارة تفقد ذاكرتها وترجع للأرض بقوى كونية", ["Wonder Woman", "Thor: Love and Thunder", "Captain Marvel", "Black Widow"], 2, "Disney+"], ["⚡🔨🌈", "إله الرعد يفقد مطرقتو ويقاتل في حلبة غريبة", ["Thor: Ragnarok", "Thor: The Dark World", "Thor: Love and Thunder", "Guardians of the Galaxy"], 0, "Disney+"], ["🧙💍🌋", "جماعة صغيرة تروح في رحلة خطيرة باش تدمر خاتم شرير قبل ما يطيح في يد العدو", ["Willow", "Stardust", "The Lord of the Rings: The Fellowship of the Ring", "The Chronicles of Narnia: The Lion, the Witch and the Wardrobe"], 2, "Prime Video"], ["🪄🏫✨", "ولد صغير يكتشف بلي هو ساحر ويدخل مدرسة سرية يتعلم فيها السحر", ["Harry Potter and the Philosopher's Stone", "Percy Jackson & the Olympians: The Lightning Thief", "The Spiderwick Chronicles", "Matilda"], 0, "Netflix"], ["🧔🐉🧭", "واحد قصير يحب الراحة يخرج مع أقزام باش يسترجعوا كنزهم من عند تنين", ["The Princess Bride", "The Hobbit: An Unexpected Journey", "Stardust", "Willow"], 1, "Prime Video"], ["🏹🔥🎯", "بنت تتطوع في بلاصة ختها وتدخل مسابقة قاتلة لازم يبقى فيها واحد برك عايش", ["The Maze Runner", "Battle Royale", "The Hunger Games", "Divergent"], 2, "Netflix"], ["🧬🏙⚔", "بنت في مدينة مقسمة لفصائل تكتشف بلي ما تنتمي حتى لوحدة ولازم تخبي روحها", ["The Giver", "Ender's Game", "Divergent", "The Hunger Games"], 2, "Prime Video"], ["🏃🧩🌿", "شباب محبوسين في بلاصة يحيط بيها متاهة كبيرة ويحوسوا على المخرج", ["The Maze Runner", "The Hunger Games", "The 5th Wave", "Divergent"], 0, "Disney+"], ["💙🌟😢", "زوج مراهقين مرضى بالسرطان يتلاقاو في مجموعة دعم ويطيحوا في الحب", ["Me Before You", "The Notebook", "The Fault in Our Stars", "Five Feet Apart"], 2, "Disney+"], ["♿💗🌸", "بنت مرحة تولي تعتني براجل غني مشلول وتبدل نظرتو للحياة", ["The Fault in Our Stars", "A Star Is Born", "The Notebook", "Me Before You"], 3, "Prime Video"], ["🎤🎸🌟", "مغني مشهور يعاون بنت موهوبة تطلع للنجومية وهو يغرق في الإدمان", ["La La Land", "Bohemian Rhapsody", "Whiplash", "A Star Is Born"], 3, "Netflix"], ["🥁😤🎼", "طالب طبول يتعذب مع أستاذ قاسي بزاف باش يوصل للكمال", ["A Star Is Born", "Black Swan", "Whiplash", "Soul"], 2, "Netflix"], ["💻📱👥", "طالب جامعي يصنع موقع تواصل اجتماعي ويولي مليونير بصح يخسر صحابو", ["Moneyball", "Steve Jobs", "The Big Short", "The Social Network"], 3, "Netflix"], ["💸📈🐺", "سمسار بورصة يولي غني بالاحتيال ويعيش في المخدرات والحفلات", ["Boiler Room", "The Wolf of Wall Street", "The Big Short", "American Psycho"], 1, "Prime Video"], ["🧼👊🌃", "واحد عايش حياة مملة يلقى روحو في نادي سري تاع ضرب يتحول لحاجة خطيرة", ["Se7en", "American Psycho", "Trainspotting", "Fight Club"], 3, "Disney+"], ["🪶🏃🍫", "راجل بسيط وطيب يعيش أحداث كبيرة في بلادو بلا ما يقصد", ["Rain Man", "Cast Away", "Forrest Gump", "The Green Mile"], 2, "Prime Video"], ["🔓🏢🌧", "مصرفي مسجون ظلم يصبر سنين ويخطط للحرية في صمت", ["Papillon", "The Green Mile", "Escape from Alcatraz", "The Shawshank Redemption"], 3, "Netflix"], ["🗡🏟🦁", "قائد روماني يخسر كلش ويولي يقاتل في الحلبة باش ينتقم", ["Braveheart", "Gladiator", "Troy", "300"], 1, "Prime Video"], ["🏰⚔🛡", "محارب اسكتلندي يقود شعبو ضد الإنجليز بعد ما يقتلوا مرتو", ["Braveheart", "Gladiator", "Robin Hood: Prince of Thieves", "Kingdom of Heaven"], 0, "Prime Video"], ["💊🕶💻", "واحد يكتشف بلي العالم اللي عايش فيه غير محاكاة والآلات مسيطرة", ["Terminator 2: Judgment Day", "Inception", "The Matrix", "Blade Runner"], 2, "Netflix"], ["🤖🏍🔥", "روبوت يرجع من المستقبل يحمي ولد صغير من روبوت آخر ما يموتش", ["Predator", "The Matrix", "RoboCop", "Terminator 2: Judgment Day"], 3, "Prime Video"], ["👽🚀😱", "طاقم سفينة فضائية يدخل معاهم مخلوق مرعب يصيدهم واحد بواحد", ["Event Horizon", "Life", "Alien", "Predator"], 2, "Disney+"], ["🌴👽🎯", "جنود في الغابة يصيدهم مخلوق فضائي خفي يحب يجمع الجماجم", ["The Thing", "Predator", "Alien", "Rambo: First Blood Part II"], 1, "Disney+"], ["🦖🌴🚙", "حديقة فيها ديناصورات حية تخرج على السيطرة وتولي كارثة", ["The Lost World: Jurassic Park", "King Kong", "Jurassic Park", "Godzilla"], 2, "Prime Video"], ["🦈🏖🚤", "قرش عملاق يرعب شاطئ وثلاثة رجال يخرجوا يصيدوه", ["Open Water", "Deep Blue Sea", "The Meg", "Jaws"], 3, "Prime Video"], ["👽🚲🌕", "ولد صغير يخبي كائن فضائي ضائع ويعاونو يرجع لدارو", ["Super 8", "E.T. the Extra-Terrestrial", "Close Encounters of the Third Kind", "Paul"], 1, "Prime Video"], ["🚗⚡🕰", "مراهق يسافر للماضي بسيارة غريبة ولازم يخلي والديه يطيحوا في الحب", ["Bill & Ted's Excellent Adventure", "The Time Machine", "Hot Tub Time Machine", "Back to the Future"], 3, "Netflix"], ["🏢💥🎄", "شرطي وحدو في بناية عالية يواجه عصابة مسلحة في ليلة عيد", ["Speed", "The Rock", "Lethal Weapon", "Die Hard"], 3, "Disney+"], ["🕵💣🏍", "عميل سري يطارد قنابل نووية مسروقة وعدو قديم يرجع يهدد العالم", ["John Wick: Chapter 3 – Parabellum", "Skyfall", "Jason Bourne", "Mission: Impossible – Fallout"], 3, "Prime Video"], ["🚗💨👪", "عصابة سواقة ترجع تخدم مع الحكومة وعدو ينتقم لخوه", ["Fast & Furious 6", "Need for Speed", "Gone in 60 Seconds", "Furious 7"], 3, "Netflix"], ["🤖🚗💥", "روبوتات عملاقة تتحول لسيارات وتتقاتل على الأرض", ["Battleship", "Transformers", "Pacific Rim", "Real Steel"], 1, "Prime Video"], ["👻🏠✝", "زوج محققين في الظواهر الخارقة يعاونوا عائلة دارها مسكونة", ["Insidious", "The Conjuring", "The Amityville Horror", "Sinister"], 1, "Netflix"], ["🎈🤡🚰", "دراري صغار يواجهوا مهرج مرعب يعيش في المجاري وياكل الخوف", ["It", "The Babadook", "Halloween", "Scream"], 0, "Netflix"], ["🤫👂👹", "عائلة لازم تعيش في سكات تام خاطر وحوش تسمع أي صوت وتقتل", ["A Quiet Place", "Bird Box", "Don't Breathe", "Hush"], 0, "Prime Video"], ["🪑🧠😨", "شاب يروح عند عائلة حبيبتو ويكتشف سر مرعب مخبي ورا الابتسامات", ["Get Out", "Us", "The Visit", "Split"], 0, "Netflix"], ["✂👥🏠", "عائلة تلقى نسخ مرعبة منها جاية تقتلهم وتاخذ بلاصتهم", ["Funny Games", "Get Out", "Us", "The Strangers"], 2, "Prime Video"], ["🏠🕯👵", "بعد موت الجدة عائلة تبدا تكتشف أسرار مظلمة وطقوس غريبة", ["The Babadook", "The Witch", "Midsommar", "Hereditary"], 3, "Netflix"], ["⛪👻🙏", "راهبة شيطانية ترعب دير في رومانيا وزوج مبعوثين يحققوا", ["The Nun", "The Conjuring", "Annabelle", "The Exorcist"], 0, "Netflix"], ["🪆👻🏠", "دمية قديمة مسكونة تجيب الشر لدار عائلة جديدة", ["Child's Play", "The Conjuring", "Insidious", "Annabelle"], 3, "Netflix"], ["🚪👻😴", "ولد صغير يطيح في غيبوبة وروحو تولي محبوسة في عالم مظلم", ["Insidious", "The Conjuring", "Poltergeist", "Sinister"], 0, "Netflix"], ["🪚⛓🧩", "واحد يفيق مربوط في حمام ولازم يلعب لعبة قاتلة باش يعيش", ["Hostel", "Saw", "Cube", "Se7en"], 1, "Prime Video"], ["🎃🔪🏠", "قاتل لابس قناع يرجع لحومتو في ليلة الهالوين ويطارد مراهقة", ["A Nightmare on Elm Street", "Halloween", "Scream", "Friday the 13th"], 1, "Prime Video"], ["📞🔪😱", "قاتل بقناع أبيض يعيط للضحايا ويخوفهم بأفلام الرعب", ["Urban Legend", "Scream", "Halloween", "I Know What You Did Last Summer"], 1, "Prime Video"], ["✝👧😈", "بنت صغيرة يتلبسها شيطان وزوج قساوسة يحاولوا يخرجوه منها", ["The Nun", "The Exorcist", "The Omen", "Rosemary's Baby"], 1, "Netflix"], ["📦🌧🔍", "زوج محققين يطاردوا قاتل يقتل على حساب الخطايا السبع", ["Se7en", "Gone Girl", "Zodiac", "The Silence of the Lambs"], 0, "Netflix"], ["⚡🏛🐭", "سجين عملاق عندو قدرة غريبة يبدل حياة الحراس في جناح الإعدام", ["The Green Mile", "The Shawshank Redemption", "Dead Man Walking", "The Hurricane"], 0, "Prime Video"], ["🪖🎖🌊", "فرقة جنود تروح تنقذ جندي واحد بعد ما ماتوا خوتو في الحرب", ["Dunkirk", "1917", "Hacksaw Ridge", "Saving Private Ryan"], 3, "Prime Video"]];
 
 /* Telegram Mini App */
@@ -300,6 +303,50 @@ if (tg) { try { tg.ready(); tg.expand(); } catch(e){} }
 var playerName = "أنت";
 if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name) {
   playerName = tg.initDataUnsafe.user.first_name;
+}
+
+var realMode = false;      // true = نقاط حقيقية من الخادم
+var serverState = null;
+var modeBanner = document.createElement('div');
+modeBanner.id = 'modeBanner';
+modeBanner.style.cssText = 'text-align:center;padding:8px 20px;font-weight:800;font-size:13.5px;color:var(--gold2)';
+document.querySelector('.app').insertBefore(modeBanner, document.querySelector('.app').children[1]);
+function setBanner(){
+  modeBanner.textContent = realMode
+    ? '✅ نقاط حقيقية — تتسجل في حسابك وتتلمّ مع ترتيب البوت'
+    : '👀 وضع معاينة — النقاط هنا تجريبية وما تتسجلش، اللعب الحقيقي في البوت';
+}
+setBanner();
+function apiFetch(path, opts){
+  opts = opts || {};
+  opts.headers = { 'Content-Type': 'application/json',
+    'X-Telegram-Init-Data': (tg && tg.initData) ? tg.initData : '' };
+  if (window.AbortController) {
+    var ctl = new AbortController();
+    opts.signal = ctl.signal;
+    setTimeout(function(){ ctl.abort(); }, 6000);
+  }
+  return fetch(API_BASE + path, opts).then(function(r){
+    return r.json().then(function(d){ if (!r.ok || !d.ok) throw new Error(d.error || r.status); return d; });
+  });
+}
+function applyServerState(st){
+  serverState = st; realMode = true; setBanner();
+  state.total = st.total; state.limit = st.limit;
+  state.doubled = st.doubled; state.extraUsed = st.extra;
+  state.dayPts = st.dayPoints;
+  state.correct = st.played.filter(function(x){ return x.correct; }).length;
+  state.round = st.questions.map(function(q){
+    return [q.emoji, q.clue, q.options, -1, q.platform, q.qnum];
+  });
+  state.idx = st.played.length;
+  state.playedOnce = st.played.length > 0;
+  $('totalPts').textContent = state.total;
+}
+function loadRealState(){
+  if (!tg || !tg.initData || API_BASE.indexOf('REPLACE-ME') !== -1) return Promise.resolve(false);
+  return apiFetch('/api/state').then(function(st){ applyServerState(st); return true; })
+    .catch(function(){ realMode = false; setBanner(); return false; });
 }
 
 var state = {
@@ -338,6 +385,13 @@ function pickQuestions(n){
 function per(){ return state.doubled ? 10 : 5; }
 
 function startRound(extra){
+  if (realMode) {
+    loadRealState().then(function(){
+      if (state.idx >= state.limit) { showResult(); return; }
+      show('scr-game'); renderQ();
+    });
+    return;
+  }
   state.round = pickQuestions(3);
   state.idx = 0; state.correct = 0;
   if (!extra) { state.dayPts = 0; state.limit = 3; }
@@ -347,7 +401,7 @@ function startRound(extra){
 }
 function renderQ(){
   var q = state.round[state.idx];
-  var doneBefore = state.limit - 3 + state.idx;
+  var doneBefore = realMode ? state.idx : state.limit - 3 + state.idx;
   $('qLabel').textContent = 'سؤال ' + (doneBefore+1) + '/' + state.limit;
   $('qFill').style.width = (doneBefore/state.limit*100) + '%';
   $('qScore').textContent = state.dayPts + ' نقطة';
@@ -368,6 +422,7 @@ function renderQ(){
   $('btnNext').className = 'btn btn-play nextbtn';
 }
 function answer(choice, btn){
+  if (realMode) { answerReal(choice); return; }
   var q = state.round[state.idx];
   var btns = $('opts').children;
   for (var i=0;i<btns.length;i++){
@@ -395,6 +450,46 @@ function answer(choice, btn){
   $('btnNext').textContent = last ? 'شوف النتيجة 🏆' : 'السؤال اللي بعدو ⏭️';
   $('btnNext').classList.add('show');
 }
+function answerReal(choice){
+  var q = state.round[state.idx];
+  var btns = $('opts').children;
+  for (var i=0;i<btns.length;i++) btns[i].disabled = true;
+  $('btnHint').style.display = 'none';
+  apiFetch('/api/answer', { method: 'POST',
+    body: JSON.stringify({ qnum: q[5], choice: choice }) })
+  .then(function(d){
+    for (var i=0;i<btns.length;i++){
+      if (i === d.correctIndex) btns[i].classList.add('correct');
+      else if (i === choice) btns[i].classList.add('wrong');
+      else btns[i].classList.add('dim');
+    }
+    var fb = $('feedback');
+    if (d.correct) {
+      state.correct++; state.dayPts += d.points;
+      fb.className = 'feedback ok';
+      fb.textContent = '✅ صح! هو «' + d.correctTitle + '» — ربحت +' + d.points + ' نقاط 🎉';
+      haptic('success');
+    } else {
+      fb.className = 'feedback no';
+      fb.textContent = '❌ غلط! الجواب الصح هو «' + d.correctTitle + '». معليش، اللي بعدو خير 💪';
+      haptic('error');
+    }
+    state.total = d.total;
+    if (serverState) serverState.leaderboard = d.leaderboard;
+    $('totalPts').textContent = state.total;
+    $('qScore').textContent = state.dayPts + ' نقطة';
+    $('qFill').style.width = ((state.idx+1)/state.limit*100) + '%';
+    var last = state.idx === state.round.length - 1;
+    $('btnNext').textContent = last ? 'شوف النتيجة 🏆' : 'السؤال اللي بعدو ⏭️';
+    $('btnNext').classList.add('show');
+  })
+  .catch(function(){
+    toast('⚠️ ما وصلش الجواب للخادم، عاود المحاولة');
+    for (var i=0;i<btns.length;i++) btns[i].disabled = false;
+    $('btnHint').style.display = 'flex';
+    loadRealState();
+  });
+}
 $('btnNext').onclick = function(){
   if (state.idx < state.round.length - 1) { state.idx++; renderQ(); }
   else showResult();
@@ -402,10 +497,10 @@ $('btnNext').onclick = function(){
 function showResult(){
   state.playedOnce = true;
   var totalQ = state.limit;
-  $('resEmoji').textContent = state.correct === 3 ? '👑' : (state.correct >= 2 ? '🎉' : '💪');
-  $('resTitle').textContent = state.correct === 3 ? 'كامل صح! راك وحش 🔥' : 'كملت أسئلة اليوم!';
+  $('resEmoji').textContent = state.correct >= state.limit ? '👑' : (state.correct >= 2 ? '🎉' : '💪');
+  $('resTitle').textContent = state.correct >= state.limit ? 'كامل صح! راك وحش 🔥' : 'كملت أسئلة اليوم!';
   $('resSub').textContent = 'ارجع غدوة، أسئلة جديدة مختلفة عليك وعلى قاع اللاعبين 🔥 والرابح نهار الخميس 31/12 يربح Netflix شهر 🎁';
-  $('stCorrect').textContent = state.correct + '/3';
+  $('stCorrect').textContent = state.correct + '/' + (realMode ? state.limit : 3);
   $('stPts').textContent = state.dayPts;
   $('stTotal').textContent = state.total;
   $('shopExtra').classList.toggle('done', state.extraUsed);
@@ -413,11 +508,17 @@ function showResult(){
   show('scr-result');
 }
 
-/* stars shop (preview) */
+/* stars shop: الشراء بالنجمات يبقى في البوت؛ المعاينة تجريبية برك */
+function goBotShop(){
+  var link = 'https://t.me/wash_netfarrej_bot';
+  if (tg && tg.openTelegramLink) tg.openTelegramLink(link);
+  else window.open(link, '_blank');
+}
 var pendingAction = null;
 function openSheet(title, text, action){
   $('sheetTitle').textContent = title;
   $('sheetText').textContent = text;
+  $('sheetTry').textContent = realMode ? '🤖 اشري من البوت' : '🎁 جرّبها مجانًا في المعاينة';
   pendingAction = action;
   $('overlay').classList.add('open');
 }
@@ -431,6 +532,12 @@ $('sheetTry').onclick = function(){
 
 $('btnHint').onclick = function(){
   if (state.hintUsed) return;
+  if (realMode) {
+    openSheet('💡 تلميح — 5 ⭐',
+      'التلميح يتشري بالنجمات في بوت تيليغرام. اضغط تحت يديك للبوت، اشري التلميح من لعبة البوت وارجع كمل هنا.',
+      goBotShop);
+    return;
+  }
   openSheet('💡 تلميح — 5 ⭐',
     'في التطبيق داخل تيليغرام، تضغط هنا وتيليغرام يفتحلك فاتورة الدفع بـ5 نجمات، وغير تخلّص يتمحاو زوج إجابات غلط مباشرة.',
     function(){
@@ -446,11 +553,25 @@ $('btnHint').onclick = function(){
     });
 };
 $('shopExtra').onclick = function(){
+  if (realMode) {
+    if (state.extraUsed) { toast('➕ الأسئلة الإضافية مفتوحة اليوم'); return; }
+    openSheet('➕ 3 أسئلة إضافية — 10 ⭐',
+      'الشراء بالنجمات يكون في بوت تيليغرام. اشري من البوت، ومن بعد ارجع هنا: الأسئلة الزايدة تتفتحلك بنفس النقاط الحقيقية.',
+      goBotShop);
+    return;
+  }
   openSheet('➕ 3 أسئلة إضافية — 10 ⭐',
     'في التطبيق داخل تيليغرام، الشراء يكون بـ10 نجمات من فاتورة تيليغرام، والأسئلة الزايدة تتفتحلك مباشرة بعد الخلاص.',
     function(){ state.extraUsed = true; toast('➕ تفتحولك 3 أسئلة إضافية (تجربة المعاينة)'); startRound(true); });
 };
 $('shopDouble').onclick = function(){
+  if (realMode) {
+    if (state.doubled) { toast('🔥 المضاعفة مفعلة اليوم'); return; }
+    openSheet('🔥 مضاعفة نقاط اليوم ×2 — 10 ⭐',
+      'الشراء بالنجمات يكون في بوت تيليغرام. اشري المضاعفة من البوت قبل ما تجاوب، وكل جواب صح هنا يولي 10 نقاط.',
+      goBotShop);
+    return;
+  }
   openSheet('🔥 مضاعفة نقاط اليوم ×2 — 10 ⭐',
     'في التطبيق داخل تيليغرام، الشراء يكون بـ10 نجمات، وكل جواب صح اليوم يولي 10 نقاط في بلاصة 5.',
     function(){
@@ -474,9 +595,38 @@ function challenge(){
   }
 }
 
+function escapeHtml(t){
+  return String(t).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
 /* leaderboard */
 function renderBoard(){
   var el = $('boardList');
+  if (realMode) {
+    var draw = function(){
+      var rows = (serverState && serverState.leaderboard) || [];
+      var medals = ['🥇','🥈','🥉'];
+      var myId = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user.id : null;
+      if (!rows.length) {
+        el.innerHTML = '<div class="empty">مازال ما لعب حتى واحد 🎮<br>كن الأول في الترتيب 🏆</div>';
+      } else {
+        el.innerHTML = rows.map(function(r, i){
+          var me = r.user_id === myId;
+          return '<div class="brow"><div class="rank">' + (medals[i] || (i+1) + '.') + '</div>' +
+            '<div class="who">' + escapeHtml(r.name) + (me ? ' (أنت)' : '') +
+            '<span>نقاط المسابقة الحالية</span></div>' +
+            '<div class="pts">' + r.points + ' نقطة</div></div>';
+        }).join('');
+      }
+      show('scr-board');
+    };
+    apiFetch('/api/leaderboard').then(function(d){
+      if (serverState) serverState.leaderboard = d.leaderboard;
+      draw();
+    }).catch(draw);
+    return;
+  }
   if (!state.playedOnce && state.total === 0) {
     el.innerHTML = '<div class="empty">مازال ما لعبتش اليوم 🎮<br>العب أول 3 أسئلة وابدأ تجمع النقاط،<br>وكن الأول في الترتيب 🏆</div>';
   } else {
@@ -508,6 +658,7 @@ function tick(){
   $('cd-m').textContent = m; $('cd-s').textContent = s;
 }
 tick(); setInterval(tick, 1000);
+loadRealState();
 </script>
 </body>
 </html>

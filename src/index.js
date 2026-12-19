@@ -430,6 +430,13 @@ async function adminReply(req, env) {
   await tgSend(env, body.user_id, "💬 وصلتك رسالة من ATHEER، افتح التطبيق ← المتجر ← تواصل معنا.");
   return json(req, { ok: true, messageId: ins.meta.last_row_id });
 }
+async function adminLastCustomer(req, env) {
+  await ensureMessages(env);
+  const row = await env.DB.prepare(
+    "SELECT user_id FROM messages WHERE direction='customer' ORDER BY id DESC LIMIT 1")
+    .first();
+  return json(req, { ok: true, user_id: row ? row.user_id : null });
+}
 async function adminDeliver(req, env) {
   const body = await req.json().catch(() => null);
   const email = body && typeof body.email === "string" ? body.email.trim() : "";
@@ -568,6 +575,7 @@ export default {
       if (url.pathname.startsWith("/api/admin/")) {
         if (!syncAuthorized(req, env)) return json(req, { ok: false, error: "unauthorized" }, 401);
         if (url.pathname === "/api/admin/reply" && req.method === "POST") return adminReply(req, env);
+        if (url.pathname === "/api/admin/last-customer" && req.method === "GET") return adminLastCustomer(req, env);
         if (url.pathname === "/api/admin/deliver" && req.method === "POST") return adminDeliver(req, env);
         if (url.pathname === "/api/admin/reject" && req.method === "POST") return adminReject(req, env);
         return json(req, { ok: false, error: "not found" }, 404);

@@ -275,10 +275,14 @@ async function ensureOrders(env) {
        account_country TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
        receipt_file_id TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending_verification',
        notified INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL,
-       delivered_email TEXT NOT NULL DEFAULT '', delivered_password TEXT NOT NULL DEFAULT '')`).run();
-  // قواعد قديمة: زيد أعمدة التسليم إذا ما كانوش (ALTER يفشل إذا موجودين، عادي)
+       delivered_email TEXT NOT NULL DEFAULT '', delivered_password TEXT NOT NULL DEFAULT '',
+       receipt_check TEXT NOT NULL DEFAULT 'pending',  -- pending | ok | suspicious | fake
+       check_note TEXT NOT NULL DEFAULT '')`).run();
+  // قواعد قديمة: زيد الأعمدة الناقصة إذا ما كانوش (ALTER يفشل إذا موجودين، عادي)
   for (const col of ["delivered_email TEXT NOT NULL DEFAULT ''",
-                     "delivered_password TEXT NOT NULL DEFAULT ''"]) {
+                     "delivered_password TEXT NOT NULL DEFAULT ''",
+                     "receipt_check TEXT NOT NULL DEFAULT 'pending'",
+                     "check_note TEXT NOT NULL DEFAULT ''"]) {
     try { await env.DB.prepare(`ALTER TABLE orders ADD COLUMN ${col}`).run(); } catch {}
   }
   ordersReady = true;
@@ -455,6 +459,67 @@ async function adminDeliver(req, env) {
     "✅ تم تسليم طلبك #" + body.order_id + " — افتح التطبيق ← المتجر ← طلباتي باش تلقى الإيميل وكلمة المرور.");
   return json(req, { ok: true, orderId: body.order_id, status: "delivered" });
 }
+// ---------- فحص أصالة الوصل (آلي من البوت، والقرار الأخير عند الأدمين) ----------
+// الفحص بالرؤية احتمالي: fake غير بثقة عالية، وsuspicious يروح للأدمين يتحقق بنفسو.
+const FAKE_RECEIPT_TEXT =
+  "❌ الوصل اللي بعثتو ما تقبلش، يبان ماشي حقيقي. " +
+  "ابعث صورة حقيقية للوصل ولا فيديو قصير يبين عملية الدفع من التطبيق، " +
+  "من «تواصل معنا» ولا عاود الطلب.";
+async function adminUncheckedOrders(req, env) {
+  await ensureOrders(env);
+  const rows = (await env.DB.prepare(
+    `SELECT id,user_id,product_name,plan_label,amount_dzd,payment_method,
+            receipt_file_id,created_at
+     FROM orders
+     WHERE status='pending_verification' AND receipt_check='pending'
+       AND receipt_file_id<>''
+     ORDER BY id ASC LIMIT 20`).all()).results;
+  return json(req, { ok: true, orders: rows });
+}
+async function adminReceiptVerdict(req, env) {
+  const body = await req.json().catch(() => null);
+  const note = body && typeof body.note === "string" ? body.note.trim().slice(0, 500) : "";
+  if (!body || !Number.isInteger(body.order_id) ||
+      !["ok", "suspicious", "fake"].includes(body.verdict))
+    return json(req, { ok: false, error: "bad request" }, 400);
+  await ensureOrders(env);
+  const order = await env.DB.prepare(
+    "SELECT id,user_id,product_name,amount_dzd,payment_method,status FROM orders WHERE id=?")
+    .bind(body.order_id).first();
+  if (!order) return json(req, { ok: false, error: "order_not_found" }, 404);
+  if (body.verdict === "fake") {
+    await env.DB.prepare(
+      `UPDATE orders SET receipt_check='fake', check_note=?, status='rejected',
+              delivered_email='', delivered_password='' WHERE id=?`)
+      .bind(note, body.order_id).run();
+    // للزبون: رسالة في «تواصل معنا» + تنبيه تيليغرام، بصيغة مهذبة بلا اتهام.
+    await ensureMessages(env);
+    await env.DB.prepare(
+      "INSERT INTO messages(user_id,direction,text,created_at) VALUES(?,'admin',?,?)")
+      .bind(order.user_id, FAKE_RECEIPT_TEXT, Math.floor(Date.now() / 1000)).run();
+    await tgSend(env, order.user_id, FAKE_RECEIPT_TEXT);
+    await tgSend(env, env.ADMIN_ID,
+      "❌ وصل الطلب #" + order.id + " ترفض آليا (يبان مزور/مخدوم بالذكاء الاصطناعي)." +
+      (note ? "\nالسبب: " + note : "") +
+      "\nالزبون تعلّم يبعث صورة حقيقية ولا فيديو.");
+  } else if (body.verdict === "suspicious") {
+    await env.DB.prepare(
+      "UPDATE orders SET receipt_check='suspicious', check_note=? WHERE id=?")
+      .bind(note, body.order_id).run();
+    await tgSend(env, env.ADMIN_ID,
+      "⚠️ وصل الطلب #" + order.id + " (" + order.product_name + " — " + order.amount_dzd +
+      " دج) مشكوك فيه، تحقق منو بنفسك قبل التسليم." +
+      (note ? "\nملاحظة الفحص: " + note : ""));
+  } else {
+    await env.DB.prepare(
+      "UPDATE orders SET receipt_check='ok', check_note=? WHERE id=?")
+      .bind(note, body.order_id).run();
+    await tgSend(env, env.ADMIN_ID,
+      "✅ الوصل يبان حقيقي — طلب #" + order.id + "، " + order.amount_dzd + " دج.");
+  }
+  return json(req, { ok: true, orderId: body.order_id, verdict: body.verdict,
+    status: body.verdict === "fake" ? "rejected" : order.status });
+}
 async function adminReject(req, env) {
   const body = await req.json().catch(() => null);
   if (!body || !Number.isInteger(body.order_id))
@@ -578,6 +643,8 @@ export default {
         if (url.pathname === "/api/admin/last-customer" && req.method === "GET") return adminLastCustomer(req, env);
         if (url.pathname === "/api/admin/deliver" && req.method === "POST") return adminDeliver(req, env);
         if (url.pathname === "/api/admin/reject" && req.method === "POST") return adminReject(req, env);
+        if (url.pathname === "/api/admin/unchecked-orders" && req.method === "GET") return adminUncheckedOrders(req, env);
+        if (url.pathname === "/api/admin/receipt-verdict" && req.method === "POST") return adminReceiptVerdict(req, env);
         return json(req, { ok: false, error: "not found" }, 404);
       }
 

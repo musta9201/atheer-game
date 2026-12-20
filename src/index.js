@@ -20,7 +20,8 @@ export const PLAY_POINT_RULES = {
 // ---------- أدوات عامة ----------
 function corsHeaders(req) {
   const origin = req.headers.get("Origin") || "";
-  const allow = ALLOWED_ORIGINS.has(origin) ? origin : "https://musta9201.github.io";
+  const isLocal = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+  const allow = (ALLOWED_ORIGINS.has(origin) || isLocal) ? origin : "https://musta9201.github.io";
   return {
     "Access-Control-Allow-Origin": allow,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -277,12 +278,22 @@ async function ensureOrders(env) {
        notified INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL,
        delivered_email TEXT NOT NULL DEFAULT '', delivered_password TEXT NOT NULL DEFAULT '',
        receipt_check TEXT NOT NULL DEFAULT 'pending',  -- pending | ok | suspicious | fake
-       check_note TEXT NOT NULL DEFAULT '')`).run();
+       check_note TEXT NOT NULL DEFAULT '',
+       customer_name TEXT NOT NULL DEFAULT '',   -- طلبات الموقع
+       customer_phone TEXT NOT NULL DEFAULT '',
+       tracking_code TEXT NOT NULL DEFAULT '',
+       reject_note TEXT NOT NULL DEFAULT '',
+       source TEXT NOT NULL DEFAULT 'app')`).run();  // app | web — user_id=0 للويب (العمود NOT NULL)
   // قواعد قديمة: زيد الأعمدة الناقصة إذا ما كانوش (ALTER يفشل إذا موجودين، عادي)
   for (const col of ["delivered_email TEXT NOT NULL DEFAULT ''",
                      "delivered_password TEXT NOT NULL DEFAULT ''",
                      "receipt_check TEXT NOT NULL DEFAULT 'pending'",
-                     "check_note TEXT NOT NULL DEFAULT ''"]) {
+                     "check_note TEXT NOT NULL DEFAULT ''",
+                     "customer_name TEXT NOT NULL DEFAULT ''",
+                     "customer_phone TEXT NOT NULL DEFAULT ''",
+                     "tracking_code TEXT NOT NULL DEFAULT ''",
+                     "reject_note TEXT NOT NULL DEFAULT ''",
+                     "source TEXT NOT NULL DEFAULT 'app'"]) {
     try { await env.DB.prepare(`ALTER TABLE orders ADD COLUMN ${col}`).run(); } catch {}
   }
   ordersReady = true;
@@ -295,9 +306,13 @@ async function ensureMessages(env) {
        id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL,
        direction TEXT NOT NULL,               -- customer | admin
        text TEXT NOT NULL, is_read INTEGER NOT NULL DEFAULT 0,
-       created_at INTEGER NOT NULL)`).run();
+       created_at INTEGER NOT NULL,
+       order_id INTEGER)`).run();  // رسائل الموقع مرتبطة بالطلب (user_id=0)
+  try { await env.DB.prepare("ALTER TABLE messages ADD COLUMN order_id INTEGER").run(); } catch {}
   await env.DB.prepare(
     "CREATE INDEX IF NOT EXISTS idx_messages_user ON messages(user_id, id)").run();
+  await env.DB.prepare(
+    "CREATE INDEX IF NOT EXISTS idx_messages_order ON messages(order_id, id)").run();
   messagesReady = true;
 }
 async function tgSend(env, chatId, text) {
@@ -424,10 +439,22 @@ async function listMyOrders(req, env, user) {
 async function adminReply(req, env) {
   const body = await req.json().catch(() => null);
   const text = body && typeof body.text === "string" ? body.text.trim() : "";
-  if (!body || !Number.isInteger(body.user_id) || !text || text.length > 2000)
+  if (!body || !text || text.length > 2000 ||
+      (!Number.isInteger(body.user_id) && !Number.isInteger(body.order_id)))
     return json(req, { ok: false, error: "bad request" }, 400);
   await ensureMessages(env);
   const now = Math.floor(Date.now() / 1000);
+  if (Number.isInteger(body.order_id)) {
+    // رد على زبون الموقع: يتخزن مع الطلب ويبان في صفحة «تتبع طلبي»، بلا تيليغرام.
+    await ensureOrders(env);
+    const order = await env.DB.prepare(
+      "SELECT id FROM orders WHERE id=? AND source='web'").bind(body.order_id).first();
+    if (!order) return json(req, { ok: false, error: "order_not_found" }, 404);
+    const ins = await env.DB.prepare(
+      "INSERT INTO messages(user_id,order_id,direction,text,created_at) VALUES(0,?,'admin',?,?)")
+      .bind(body.order_id, text, now).run();
+    return json(req, { ok: true, messageId: ins.meta.last_row_id });
+  }
   const ins = await env.DB.prepare(
     "INSERT INTO messages(user_id,direction,text,created_at) VALUES(?,'admin',?,?)")
     .bind(body.user_id, text, now).run();
@@ -437,7 +464,7 @@ async function adminReply(req, env) {
 async function adminLastCustomer(req, env) {
   await ensureMessages(env);
   const row = await env.DB.prepare(
-    "SELECT user_id FROM messages WHERE direction='customer' ORDER BY id DESC LIMIT 1")
+    "SELECT user_id FROM messages WHERE direction='customer' AND user_id>0 ORDER BY id DESC LIMIT 1")
     .first();
   return json(req, { ok: true, user_id: row ? row.user_id : null });
 }
@@ -455,12 +482,16 @@ async function adminDeliver(req, env) {
   await env.DB.prepare(
     "UPDATE orders SET status='delivered', delivered_email=?, delivered_password=? WHERE id=?")
     .bind(email, password, body.order_id).run();
-  await tgSend(env, order.user_id,
+  if (order.user_id > 0) await tgSend(env, order.user_id,
     "✅ تم تسليم طلبك #" + body.order_id + " — افتح التطبيق ← المتجر ← طلباتي باش تلقى الإيميل وكلمة المرور.");
   return json(req, { ok: true, orderId: body.order_id, status: "delivered" });
 }
 // ---------- فحص أصالة الوصل (آلي من البوت، والقرار الأخير عند الأدمين) ----------
 // الفحص بالرؤية احتمالي: fake غير بثقة عالية، وsuspicious يروح للأدمين يتحقق بنفسو.
+const FAKE_RECEIPT_WEB_TEXT =
+  "❌ الوصل اللي بعثتو ما تقبلش، يبان ماشي حقيقي. " +
+  "ابعث صورة حقيقية للوصل ولا فيديو قصير يبين عملية الدفع من التطبيق، " +
+  "من محادثة صفحة «تتبع طلبي» ولا عاود الطلب.";
 const FAKE_RECEIPT_TEXT =
   "❌ الوصل اللي بعثتو ما تقبلش، يبان ماشي حقيقي. " +
   "ابعث صورة حقيقية للوصل ولا فيديو قصير يبين عملية الدفع من التطبيق، " +
@@ -469,7 +500,7 @@ async function adminUncheckedOrders(req, env) {
   await ensureOrders(env);
   const rows = (await env.DB.prepare(
     `SELECT id,user_id,product_name,plan_label,amount_dzd,payment_method,
-            receipt_file_id,created_at
+            receipt_file_id,created_at,source,customer_name,customer_phone
      FROM orders
      WHERE status='pending_verification' AND receipt_check='pending'
        AND receipt_file_id<>''
@@ -484,24 +515,32 @@ async function adminReceiptVerdict(req, env) {
     return json(req, { ok: false, error: "bad request" }, 400);
   await ensureOrders(env);
   const order = await env.DB.prepare(
-    "SELECT id,user_id,product_name,amount_dzd,payment_method,status FROM orders WHERE id=?")
+    "SELECT id,user_id,product_name,amount_dzd,payment_method,status,source FROM orders WHERE id=?")
     .bind(body.order_id).first();
   if (!order) return json(req, { ok: false, error: "order_not_found" }, 404);
   if (body.verdict === "fake") {
+    const fakeText = order.source === "web" ? FAKE_RECEIPT_WEB_TEXT : FAKE_RECEIPT_TEXT;
     await env.DB.prepare(
       `UPDATE orders SET receipt_check='fake', check_note=?, status='rejected',
-              delivered_email='', delivered_password='' WHERE id=?`)
-      .bind(note, body.order_id).run();
-    // للزبون: رسالة في «تواصل معنا» + تنبيه تيليغرام، بصيغة مهذبة بلا اتهام.
+              reject_note=?, delivered_email='', delivered_password='' WHERE id=?`)
+      .bind(note, fakeText, body.order_id).run();
+    // للزبون: رسالة في المحادثة (+ تنبيه تيليغرام لزبون التطبيق)، بصيغة مهذبة بلا اتهام.
     await ensureMessages(env);
-    await env.DB.prepare(
-      "INSERT INTO messages(user_id,direction,text,created_at) VALUES(?,'admin',?,?)")
-      .bind(order.user_id, FAKE_RECEIPT_TEXT, Math.floor(Date.now() / 1000)).run();
-    await tgSend(env, order.user_id, FAKE_RECEIPT_TEXT);
+    if (order.source === "web") {
+      await env.DB.prepare(
+        "INSERT INTO messages(user_id,order_id,direction,text,created_at) VALUES(0,?,'admin',?,?)")
+        .bind(order.id, fakeText, Math.floor(Date.now() / 1000)).run();
+    } else {
+      await env.DB.prepare(
+        "INSERT INTO messages(user_id,direction,text,created_at) VALUES(?,'admin',?,?)")
+        .bind(order.user_id, fakeText, Math.floor(Date.now() / 1000)).run();
+      await tgSend(env, order.user_id, fakeText);
+    }
     await tgSend(env, env.ADMIN_ID,
       "❌ وصل الطلب #" + order.id + " ترفض آليا (يبان مزور/مخدوم بالذكاء الاصطناعي)." +
       (note ? "\nالسبب: " + note : "") +
-      "\nالزبون تعلّم يبعث صورة حقيقية ولا فيديو.");
+      "\nالزبون تعلّم يبعث صورة حقيقية ولا فيديو." +
+      (order.source === "web" ? " (طلب من الموقع 🌐)" : ""));
   } else if (body.verdict === "suspicious") {
     await env.DB.prepare(
       "UPDATE orders SET receipt_check='suspicious', check_note=? WHERE id=?")
@@ -525,15 +564,186 @@ async function adminReject(req, env) {
   if (!body || !Number.isInteger(body.order_id))
     return json(req, { ok: false, error: "bad request" }, 400);
   await ensureOrders(env);
-  const order = await env.DB.prepare("SELECT id,user_id FROM orders WHERE id=?")
+  const order = await env.DB.prepare("SELECT id,user_id,source FROM orders WHERE id=?")
     .bind(body.order_id).first();
   if (!order) return json(req, { ok: false, error: "order_not_found" }, 404);
+  const rejectNote = order.source === "web"
+    ? "⚠️ طلبك ترفض بعد التحقق من الوصل. كلمنا في محادثة صفحة «تتبع طلبي»."
+    : "⚠️ طلبك ترفض بعد التحقق من الوصل. كلمنا في «تواصل معنا» داخل المتجر.";
   await env.DB.prepare(
-    "UPDATE orders SET status='rejected', delivered_email='', delivered_password='' WHERE id=?")
-    .bind(body.order_id).run();
-  await tgSend(env, order.user_id,
-    "⚠️ طلبك #" + body.order_id + " ترفض بعد التحقق من الوصل. كلمنا في «تواصل معنا» داخل المتجر.");
+    "UPDATE orders SET status='rejected', reject_note=?, delivered_email='', delivered_password='' WHERE id=?")
+    .bind(rejectNote, body.order_id).run();
+  if (order.source === "web") {
+    await ensureMessages(env);
+    await env.DB.prepare(
+      "INSERT INTO messages(user_id,order_id,direction,text,created_at) VALUES(0,?,'admin',?,?)")
+      .bind(order.id, rejectNote, Math.floor(Date.now() / 1000)).run();
+  } else if (order.user_id > 0) {
+    await tgSend(env, order.user_id,
+      "⚠️ طلبك #" + body.order_id + " ترفض بعد التحقق من الوصل. كلمنا في «تواصل معنا» داخل المتجر.");
+  }
   return json(req, { ok: true, orderId: body.order_id, status: "rejected" });
+}
+
+// ---------- متجر الموقع (زوار بلا تيليغرام) ----------
+// الهوية = رقم الطلب + كود تتبع عشوائي؛ الكود الغالط يرجع 404 عام بلا تفاصيل.
+// user_id=0 وsource='web' (عمود user_id NOT NULL في القاعدة الحية).
+export function makeTrackingCode() {
+  const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // بلا أحرف تتلخبط (0/O, 1/I/L)
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  return [...bytes].map((b) => alphabet[b % alphabet.length]).join("");
+}
+export function normalizePhone(raw) {
+  const digits = String(raw || "").replace(/[^\d+]/g, "");
+  let d = digits.startsWith("+213") ? "0" + digits.slice(4)
+        : digits.startsWith("00213") ? "0" + digits.slice(5)
+        : digits.replace(/^\+/, "");
+  return /^0[567]\d{8}$/.test(d) ? d : null; // أرقام جزائرية 05/06/07
+}
+async function webOrderByCode(env, id, code) {
+  if (!Number.isInteger(id) || id <= 0 || typeof code !== "string" || !code) return null;
+  await ensureOrders(env);
+  const order = await env.DB.prepare(
+    `SELECT id,product_name,plan_label,amount_dzd,payment_method,status,created_at,
+            delivered_email,delivered_password,reject_note,tracking_code,
+            customer_name,customer_phone
+     FROM orders WHERE id=? AND source='web'`).bind(id).first();
+  if (!order || !timingSafeEqual(String(order.tracking_code).toUpperCase(),
+                                  code.trim().toUpperCase())) return null;
+  return order;
+}
+async function notifyAdminWebOrder(env, order, receipt) {
+  if (!env.ADMIN_ID || !env.BOT_TOKEN) return { notified: false, fileId: "" };
+  const caption = ["🌐 طلب من الموقع #" + order.id,
+    order.product_name + " — " + order.plan_label,
+    "المبلغ: " + order.amount_dzd + " دج (" + (order.payment_method === "flexy" ? "Flexy" : "BaridiMob") + ")",
+    "الزبون: " + order.customer_name + " — " + order.customer_phone,
+    order.account_country ? "بلد الحساب: " + order.account_country : "",
+    order.note ? "ملاحظة: " + order.note : "",
+    "[#w" + order.id + "]",
+    "للتحقق والتسليم: /deliver " + order.id + " email password",
+    "للرفض: /reject " + order.id,
+    "↩️ رد على هذي الرسالة (Reply) والرد يوصل للزبون في صفحة «تتبع طلبي»."].filter(Boolean).join("\n");
+  const fd = new FormData();
+  fd.append("chat_id", String(env.ADMIN_ID));
+  fd.append("photo", receipt, receipt.name || "receipt.jpg");
+  fd.append("caption", caption);
+  const r = await fetch("https://api.telegram.org/bot" + env.BOT_TOKEN + "/sendPhoto",
+    { method: "POST", body: fd });
+  const data = await r.json().catch(() => null);
+  const fileId = data?.result?.photo?.at(-1)?.file_id || "";
+  return { notified: !!(data && data.ok), fileId };
+}
+async function createWebOrder(req, env) {
+  const form = await req.formData().catch(() => null);
+  if (!form) return json(req, { ok: false, error: "bad_form" }, 400);
+  const name = String(form.get("name") || "").trim().slice(0, 80);
+  const phone = normalizePhone(form.get("phone"));
+  if (name.length < 2) return json(req, { ok: false, error: "bad_name" }, 400);
+  if (!phone) return json(req, { ok: false, error: "bad_phone" }, 400);
+  const v = validateOrder({
+    product_id: form.get("product_id"), plan_index: form.get("plan_index"),
+    payment_method: form.get("payment_method"), note: form.get("note"),
+    account_country: form.get("account_country"),
+  });
+  if (v.error) return json(req, { ok: false, error: v.error }, 400);
+  const receipt = form.get("receipt");
+  if (!receipt || typeof receipt === "string" || !receipt.size)
+    return json(req, { ok: false, error: "receipt_required" }, 400);
+  if (receipt.size > 5 * 1024 * 1024)
+    return json(req, { ok: false, error: "receipt_too_big" }, 400);
+  if (!String(receipt.type || "").startsWith("image/"))
+    return json(req, { ok: false, error: "receipt_not_image" }, 400);
+  await ensureOrders(env);
+  const now = Math.floor(Date.now() / 1000);
+  const dayStart = now - (now % 86400);
+  const recent = await env.DB.prepare(
+    `SELECT COUNT(*) AS n FROM orders
+     WHERE source='web' AND customer_phone=? AND created_at>=?`)
+    .bind(phone, dayStart).first();
+  if (recent && recent.n >= 5)
+    return json(req, { ok: false, error: "rate_limited",
+      message: "وصلت للحد الأقصى تاع الطلبات اليوم بهذا الرقم، عاود غدوة ولا كلمنا في تيليغرام." }, 429);
+  const trackingCode = makeTrackingCode();
+  const ins = await env.DB.prepare(
+    `INSERT INTO orders(user_id,user_name,username,product_id,product_name,plan_label,
+       amount_dzd,payment_method,account_country,note,created_at,
+       customer_name,customer_phone,tracking_code,source)
+     VALUES(0,?,'',?,?,?,?,?,?,?,?,?,?,?,'web')`)
+    .bind(name, v.product.id, v.product.name, v.plan.label,
+          v.amountDzd, v.paymentMethod, v.accountCountry, v.note, now,
+          name, phone, trackingCode).run();
+  const orderId = ins.meta.last_row_id;
+  let notified = false, fileId = "";
+  try {
+    const n = await notifyAdminWebOrder(env,
+      { id: orderId, customer_name: name, customer_phone: phone,
+        product_name: v.product.name, plan_label: v.plan.label,
+        amount_dzd: v.amountDzd, payment_method: v.paymentMethod,
+        account_country: v.accountCountry, note: v.note }, receipt);
+    notified = n.notified; fileId = n.fileId;
+  } catch { /* الطلب مسجل؛ الإشعار يتعاود يدويا */ }
+  await env.DB.prepare("UPDATE orders SET notified=?, receipt_file_id=? WHERE id=?")
+    .bind(notified ? 1 : 0, fileId, orderId).run();
+  return json(req, { ok: true, order_id: orderId, tracking_code: trackingCode,
+    amountDzd: v.amountDzd, productName: v.product.name, planLabel: v.plan.label,
+    status: "pending_verification" });
+}
+async function getWebOrder(req, env, url) {
+  const order = await webOrderByCode(env, Number(url.searchParams.get("id")),
+                                     url.searchParams.get("code") || "");
+  if (!order) return json(req, { ok: false, error: "not_found" }, 404);
+  const delivered = order.status === "delivered";
+  return json(req, { ok: true, order: {
+    id: order.id, productName: order.product_name, planLabel: order.plan_label,
+    amountDzd: order.amount_dzd, paymentMethod: order.payment_method,
+    status: delivered ? "delivered" : order.status === "rejected" ? "rejected" : "pending",
+    createdAt: order.created_at,
+    ...(delivered ? { email: order.delivered_email, password: order.delivered_password } : {}),
+    ...(order.status === "rejected" ? { rejectNote: order.reject_note || "" } : {}),
+  } });
+}
+async function sendWebMessage(req, env) {
+  const body = await req.json().catch(() => null);
+  const text = body && typeof body.text === "string" ? body.text.trim() : "";
+  if (!body || !text || text.length > 1000)
+    return json(req, { ok: false, error: "bad_text" }, 400);
+  const order = await webOrderByCode(env, body.order_id, body.code || "");
+  if (!order) return json(req, { ok: false, error: "not_found" }, 404);
+  await ensureMessages(env);
+  const now = Math.floor(Date.now() / 1000);
+  const dayStart = now - (now % 86400);
+  const recent = await env.DB.prepare(
+    `SELECT COUNT(*) AS n FROM messages
+     WHERE order_id=? AND direction='customer' AND created_at>=?`)
+    .bind(order.id, dayStart).first();
+  if (recent && recent.n >= 20)
+    return json(req, { ok: false, error: "rate_limited",
+      message: "بعثت بزاف رسائل اليوم، استنى شوية وعاود." }, 429);
+  const ins = await env.DB.prepare(
+    "INSERT INTO messages(user_id,order_id,direction,text,created_at) VALUES(0,?,'customer',?,?)")
+    .bind(order.id, text, now).run();
+  await tgSend(env, env.ADMIN_ID,
+    "💬 رسالة جديدة من الموقع [#w" + order.id + "]\n" +
+    "الزبون: " + order.customer_name + " — " + order.customer_phone +
+    " (طلب #" + order.id + ")\n\n" + text +
+    "\n\n↩️ رد على هذي الرسالة (Reply) والرد يوصل للزبون في صفحة «تتبع طلبي».");
+  return json(req, { ok: true, message: { id: ins.meta.last_row_id,
+    direction: "customer", text, created_at: now } });
+}
+async function listWebMessages(req, env, url) {
+  const order = await webOrderByCode(env, Number(url.searchParams.get("id")),
+                                     url.searchParams.get("code") || "");
+  if (!order) return json(req, { ok: false, error: "not_found" }, 404);
+  await ensureMessages(env);
+  const rows = (await env.DB.prepare(
+    "SELECT id,direction,text,created_at FROM messages WHERE order_id=? ORDER BY id DESC LIMIT 50")
+    .bind(order.id).all()).results;
+  await env.DB.prepare(
+    "UPDATE messages SET is_read=1 WHERE order_id=? AND direction='admin' AND is_read=0")
+    .bind(order.id).run();
+  return json(req, { ok: true, messages: rows.reverse() });
 }
 
 // ---------- المزامنة مع البوت ----------
@@ -647,6 +857,16 @@ export default {
         if (url.pathname === "/api/admin/receipt-verdict" && req.method === "POST") return adminReceiptVerdict(req, env);
         return json(req, { ok: false, error: "not found" }, 404);
       }
+
+      // متجر الموقع: بلا initData، الهوية برقم الطلب + كود التتبع
+      if (url.pathname === "/api/web/orders" && req.method === "POST")
+        return createWebOrder(req, env);
+      if (url.pathname === "/api/web/order" && req.method === "GET")
+        return getWebOrder(req, env, url);
+      if (url.pathname === "/api/web/messages" && req.method === "POST")
+        return sendWebMessage(req, env);
+      if (url.pathname === "/api/web/messages" && req.method === "GET")
+        return listWebMessages(req, env, url);
 
       if (url.pathname.startsWith("/api/")) {
         const initData = req.headers.get("X-Telegram-Init-Data") || "";

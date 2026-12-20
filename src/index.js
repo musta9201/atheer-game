@@ -315,16 +315,23 @@ async function ensureMessages(env) {
     "CREATE INDEX IF NOT EXISTS idx_messages_order ON messages(order_id, id)").run();
   messagesReady = true;
 }
-async function tgSend(env, chatId, text) {
+async function tgSend(env, chatId, text, buttons) {
   if (!env.BOT_TOKEN || !chatId) return false;
   try {
+    const payload = { chat_id: chatId, text };
+    if (buttons) payload.reply_markup = { inline_keyboard: buttons };
     const r = await fetch("https://api.telegram.org/bot" + env.BOT_TOKEN + "/sendMessage", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: chatId, text }),
+      body: JSON.stringify(payload),
     });
     const d = await r.json().catch(() => null);
     return !!(d && d.ok);
   } catch { return false; }
+}
+// أزرار التسليم بضغطة وحدة في إشعار الأدمين (البوت يعالج approve:/reject:)
+function orderButtons(orderId) {
+  return [[{ text: "✅ وافق وسلّم", callback_data: "approve:" + orderId },
+           { text: "❌ ارفض", callback_data: "reject:" + orderId }]];
 }
 async function notifyAdminOrder(env, order, receipt) {
   // تفاصيل «طلب جديد» توصل للأدمين برك، ما تخرجش للزبون.
@@ -342,6 +349,7 @@ async function notifyAdminOrder(env, order, receipt) {
   fd.append("chat_id", String(env.ADMIN_ID));
   fd.append("photo", receipt, receipt.name || "receipt.jpg");
   fd.append("caption", caption);
+  fd.append("reply_markup", JSON.stringify({ inline_keyboard: orderButtons(order.id) }));
   const r = await fetch("https://api.telegram.org/bot" + env.BOT_TOKEN + "/sendPhoto",
     { method: "POST", body: fd });
   const data = await r.json().catch(() => null);
@@ -468,6 +476,28 @@ async function adminLastCustomer(req, env) {
     .first();
   return json(req, { ok: true, user_id: row ? row.user_id : null });
 }
+// تسليم موحّد (يدوي /deliver ولا تلقائي من المخزون): البيانات على الطلب،
+// تنبيه تيليغرام لزبون التطبيق بلا بيانات، ورسالة محادثة لزبون الموقع.
+// onlyPending=true: التحديث مشروط ببقاء الطلب pending (حماية من سباق تسليمين).
+async function deliverOrder(env, order, email, password, onlyPending = false) {
+  const upd = await env.DB.prepare(
+    "UPDATE orders SET status='delivered', delivered_email=?, delivered_password=? WHERE id=?" +
+    (onlyPending ? " AND status='pending_verification'" : ""))
+    .bind(email, password, order.id).run();
+  if (!upd.meta.changes) return false;
+  if (order.source === "web") {
+    await ensureMessages(env);
+    await env.DB.prepare(
+      "INSERT INTO messages(user_id,order_id,direction,text,created_at) VALUES(0,?,'admin',?,?)")
+      .bind(order.id,
+        "✅ تم تسليم طلبك! الإيميل وكلمة المرور يبانولك في صفحة «تتبع طلبي».",
+        Math.floor(Date.now() / 1000)).run();
+  } else if (order.user_id > 0) {
+    await tgSend(env, order.user_id,
+      "✅ تم تسليم طلبك #" + order.id + " — افتح التطبيق ← المتجر ← طلباتي باش تلقى الإيميل وكلمة المرور.");
+  }
+  return true;
+}
 async function adminDeliver(req, env) {
   const body = await req.json().catch(() => null);
   const email = body && typeof body.email === "string" ? body.email.trim() : "";
@@ -476,14 +506,10 @@ async function adminDeliver(req, env) {
       !password || password.length > 200)
     return json(req, { ok: false, error: "bad request" }, 400);
   await ensureOrders(env);
-  const order = await env.DB.prepare("SELECT id,user_id FROM orders WHERE id=?")
+  const order = await env.DB.prepare("SELECT id,user_id,source FROM orders WHERE id=?")
     .bind(body.order_id).first();
   if (!order) return json(req, { ok: false, error: "order_not_found" }, 404);
-  await env.DB.prepare(
-    "UPDATE orders SET status='delivered', delivered_email=?, delivered_password=? WHERE id=?")
-    .bind(email, password, body.order_id).run();
-  if (order.user_id > 0) await tgSend(env, order.user_id,
-    "✅ تم تسليم طلبك #" + body.order_id + " — افتح التطبيق ← المتجر ← طلباتي باش تلقى الإيميل وكلمة المرور.");
+  await deliverOrder(env, order, email, password);
   return json(req, { ok: true, orderId: body.order_id, status: "delivered" });
 }
 // ---------- فحص أصالة الوصل (آلي من البوت، والقرار الأخير عند الأدمين) ----------
@@ -548,13 +574,14 @@ async function adminReceiptVerdict(req, env) {
     await tgSend(env, env.ADMIN_ID,
       "⚠️ وصل الطلب #" + order.id + " (" + order.product_name + " — " + order.amount_dzd +
       " دج) مشكوك فيه، تحقق منو بنفسك قبل التسليم." +
-      (note ? "\nملاحظة الفحص: " + note : ""));
+      (note ? "\nملاحظة الفحص: " + note : ""), orderButtons(order.id));
   } else {
     await env.DB.prepare(
       "UPDATE orders SET receipt_check='ok', check_note=? WHERE id=?")
       .bind(note, body.order_id).run();
     await tgSend(env, env.ADMIN_ID,
-      "✅ الوصل يبان حقيقي — طلب #" + order.id + "، " + order.amount_dzd + " دج.");
+      "✅ الوصل يبان حقيقي — طلب #" + order.id + "، " + order.amount_dzd + " دج.",
+      orderButtons(order.id));
   }
   return json(req, { ok: true, orderId: body.order_id, verdict: body.verdict,
     status: body.verdict === "fake" ? "rejected" : order.status });
@@ -583,6 +610,129 @@ async function adminReject(req, env) {
       "⚠️ طلبك #" + body.order_id + " ترفض بعد التحقق من الوصل. كلمنا في «تواصل معنا» داخل المتجر.");
   }
   return json(req, { ok: true, orderId: body.order_id, status: "rejected" });
+}
+
+// ---------- مخزون الحسابات + تسليم تلقائي بضغطة وحدة ----------
+// plan_key = رقم الخطة في الكتالوج ("0","1",...)؛ الطلب يخزن plan_label،
+// والمطابقة ترجع من label لرقم الخطة عبر الكتالوج. بيانات المخزون ما تخرج
+// غير لصاحب الطلب بعد التسليم، وما تتسجلش في logs ولا في قوائم الأدمين.
+let stockReady = false;
+async function ensureStock(env) {
+  if (stockReady) return;
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS stock (
+       id INTEGER PRIMARY KEY AUTOINCREMENT,
+       product_id TEXT NOT NULL,
+       plan_key TEXT NOT NULL,
+       email TEXT NOT NULL,
+       password TEXT NOT NULL,
+       status TEXT NOT NULL DEFAULT 'available',  -- available | used
+       used_order_id INTEGER,
+       created_at INTEGER NOT NULL)`).run();
+  await env.DB.prepare(
+    "CREATE INDEX IF NOT EXISTS idx_stock_avail ON stock(product_id, plan_key, status, id)").run();
+  stockReady = true;
+}
+// يقبل رقم الخطة (0/1..) ولا تسميتها («شهر»، «3_شهور») ويرجع {plan, planKey}
+export function resolvePlan(product, planInput) {
+  if (!product || planInput === undefined || planInput === null) return null;
+  const raw = String(planInput).trim();
+  if (/^\d+$/.test(raw)) {
+    const idx = Number(raw);
+    return idx < product.plans.length ? { plan: product.plans[idx], planKey: String(idx) } : null;
+  }
+  const norm = raw.replace(/_/g, " ").replace(/\s+/g, " ");
+  const idx = product.plans.findIndex((p) => p.label === norm);
+  return idx >= 0 ? { plan: product.plans[idx], planKey: String(idx) } : null;
+}
+async function stockRemaining(env, productId, planKey) {
+  const row = await env.DB.prepare(
+    `SELECT COUNT(*) AS n FROM stock
+     WHERE product_id=? AND plan_key=? AND status='available'`)
+    .bind(productId, planKey).first();
+  return row ? row.n : 0;
+}
+async function adminProducts(req, env) {
+  return json(req, { ok: true, products: PRODUCTS.map((p) => ({
+    id: p.id, name: p.name,
+    plans: p.plans.map((pl, i) => ({ key: String(i), label: pl.label, price_dzd: pl.price_dzd })),
+  })) });
+}
+async function adminStockAdd(req, env) {
+  const body = await req.json().catch(() => null);
+  const email = body && typeof body.email === "string" ? body.email.trim() : "";
+  const password = body && typeof body.password === "string" ? body.password : "";
+  if (!body || typeof body.product_id !== "string" || !email || email.length > 200 ||
+      !password || password.length > 200)
+    return json(req, { ok: false, error: "bad request" }, 400);
+  const product = PRODUCTS.find((x) => x.id === body.product_id);
+  if (!product) return json(req, { ok: false, error: "bad_product" }, 400);
+  const resolved = resolvePlan(product, body.plan);
+  if (!resolved) return json(req, { ok: false, error: "bad_plan" }, 400);
+  await ensureStock(env);
+  const ins = await env.DB.prepare(
+    `INSERT INTO stock(product_id,plan_key,email,password,status,created_at)
+     VALUES(?,?,?,?,'available',?)`)
+    .bind(product.id, resolved.planKey, email, password,
+          Math.floor(Date.now() / 1000)).run();
+  return json(req, { ok: true, stockId: ins.meta.last_row_id,
+    product_id: product.id, productName: product.name,
+    plan_key: resolved.planKey, planLabel: resolved.plan.label,
+    remaining: await stockRemaining(env, product.id, resolved.planKey) });
+}
+async function adminStockCounts(req, env) {
+  await ensureStock(env);
+  const rows = (await env.DB.prepare(
+    `SELECT product_id, plan_key, COUNT(*) AS n FROM stock
+     WHERE status='available' GROUP BY product_id, plan_key
+     ORDER BY product_id, plan_key`).all()).results;
+  const stock = rows.map((r) => {
+    const product = PRODUCTS.find((x) => x.id === r.product_id);
+    const plan = product && product.plans[Number(r.plan_key)];
+    return { product_id: r.product_id, productName: product ? product.name : r.product_id,
+             plan_key: r.plan_key, planLabel: plan ? plan.label : r.plan_key, count: r.n };
+  });
+  return json(req, { ok: true, stock });
+}
+async function adminApprove(req, env) {
+  const body = await req.json().catch(() => null);
+  if (!body || !Number.isInteger(body.order_id))
+    return json(req, { ok: false, error: "bad request" }, 400);
+  await ensureOrders(env);
+  await ensureStock(env);
+  const order = await env.DB.prepare(
+    `SELECT id,user_id,source,product_id,product_name,plan_label,status
+     FROM orders WHERE id=?`).bind(body.order_id).first();
+  if (!order) return json(req, { ok: false, error: "order_not_found" }, 404);
+  if (order.status !== "pending_verification")
+    return json(req, { ok: false, error: "not_pending", status: order.status }, 409);
+  const product = PRODUCTS.find((x) => x.id === order.product_id);
+  const resolved = product && resolvePlan(product, order.plan_label);
+  if (!resolved) return json(req, { ok: false, error: "no_stock" }, 409);
+  // حجز ذري: أول حساب متاح يتبدل used في نفس الاستعلام، فما يتسلّمش لزوج طلبات.
+  const claimed = await env.DB.prepare(
+    `UPDATE stock SET status='used', used_order_id=?
+     WHERE id=(SELECT id FROM stock
+               WHERE product_id=? AND plan_key=? AND status='available'
+               ORDER BY id ASC LIMIT 1)
+     RETURNING id,email,password`)
+    .bind(order.id, product.id, resolved.planKey).first();
+  if (!claimed) return json(req, { ok: false, error: "no_stock" }, 409);
+  const delivered = await deliverOrder(env, order, claimed.email, claimed.password, true);
+  if (!delivered) {
+    // الطلب تبدلت حالتو في نفس الوقت: رجّع الحساب للمخزون
+    await env.DB.prepare(
+      "UPDATE stock SET status='available', used_order_id=NULL WHERE id=?")
+      .bind(claimed.id).run();
+    return json(req, { ok: false, error: "not_pending" }, 409);
+  }
+  const remaining = await stockRemaining(env, product.id, resolved.planKey);
+  if (remaining <= 1)
+    await tgSend(env, env.ADMIN_ID,
+      "⚠️ المخزون قرب يخلص: " + product.name + " — " + resolved.plan.label +
+      " بقى " + remaining + ". حمّل حسابات جداد بـ /addstock");
+  return json(req, { ok: true, orderId: order.id, status: "delivered", remaining,
+    productName: product.name, planLabel: resolved.plan.label });
 }
 
 // ---------- متجر الموقع (زوار بلا تيليغرام) ----------
@@ -629,6 +779,7 @@ async function notifyAdminWebOrder(env, order, receipt) {
   fd.append("chat_id", String(env.ADMIN_ID));
   fd.append("photo", receipt, receipt.name || "receipt.jpg");
   fd.append("caption", caption);
+  fd.append("reply_markup", JSON.stringify({ inline_keyboard: orderButtons(order.id) }));
   const r = await fetch("https://api.telegram.org/bot" + env.BOT_TOKEN + "/sendPhoto",
     { method: "POST", body: fd });
   const data = await r.json().catch(() => null);
@@ -855,6 +1006,10 @@ export default {
         if (url.pathname === "/api/admin/reject" && req.method === "POST") return adminReject(req, env);
         if (url.pathname === "/api/admin/unchecked-orders" && req.method === "GET") return adminUncheckedOrders(req, env);
         if (url.pathname === "/api/admin/receipt-verdict" && req.method === "POST") return adminReceiptVerdict(req, env);
+        if (url.pathname === "/api/admin/products" && req.method === "GET") return adminProducts(req, env);
+        if (url.pathname === "/api/admin/stock" && req.method === "POST") return adminStockAdd(req, env);
+        if (url.pathname === "/api/admin/stock" && req.method === "GET") return adminStockCounts(req, env);
+        if (url.pathname === "/api/admin/approve" && req.method === "POST") return adminApprove(req, env);
         return json(req, { ok: false, error: "not found" }, 404);
       }
 
